@@ -45,10 +45,25 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(IPC_CHANNELS.AI_ANALYZE, systemContext),
   analyzeProcesses: (processes: unknown[]) =>
     ipcRenderer.invoke(IPC_CHANNELS.ANALYZE_PROCESSES, processes),
+  listAIModels: () => ipcRenderer.invoke(IPC_CHANNELS.AI_LIST_MODELS),
 
   // Optimizer
   getOptimizerStatus: () => ipcRenderer.invoke(IPC_CHANNELS.OPTIMIZER_GET_STATUS),
   setOptimizerMode: (mode: string) => ipcRenderer.invoke(IPC_CHANNELS.OPTIMIZER_SET_MODE, mode),
+
+  // Automatic optimization
+  getAutoOptimizeStatus: () => ipcRenderer.invoke(IPC_CHANNELS.AUTO_OPTIMIZE_GET_STATUS),
+  runAutoOptimize: () => ipcRenderer.invoke(IPC_CHANNELS.AUTO_OPTIMIZE_RUN_NOW),
+
+  // In-app updates
+  getUpdateStatus: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_GET_STATUS),
+  checkForUpdates: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_CHECK),
+  installUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_INSTALL),
+  onUpdateStatus: (cb: (status: unknown) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, data: unknown) => cb(data)
+    ipcRenderer.on(IPC_CHANNELS.UPDATE_STATUS, listener)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.UPDATE_STATUS, listener)
+  },
 
   // History
   getHistory: () => ipcRenderer.invoke(IPC_CHANNELS.GET_HISTORY),

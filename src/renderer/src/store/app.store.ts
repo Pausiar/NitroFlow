@@ -127,7 +127,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   settings: {
     nvidiaApiKey: '',
-    aiModel: 'meta/llama3-8b-instruct',
+    aiModel: 'nvidia/nemotron-3.5-lightning-30b-a3b',
     optimizationProfile: 'quick',
     autoMonitor: true,
     monitorIntervalSeconds: 3,
@@ -139,7 +139,13 @@ export const useAppStore = create<AppState>((set) => ({
     webApiBaseUrl: 'https://web-tau-two-22.vercel.app',
     licenseToken: '',
     licenseEmail: '',
-    licensePlan: null as LicensePlan | null
+    licensePlan: null as LicensePlan | null,
+    autoOptimizeEnabled: true,
+    autoOptimizeIntervalHours: 24,
+    autoOptimizeTasks: { tempFiles: true, dnsCache: true, memoryTrim: false },
+    autoOptimizeDiskThresholdPercent: 10,
+    lastAutoOptimizeAt: 0,
+    autoCheckUpdates: true
   },
   setSettings: (settings) => set({ settings }),
 

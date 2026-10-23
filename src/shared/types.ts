@@ -190,6 +190,15 @@ export interface ProcessAIVerdict {
 }
 
 // ─── Settings ───────────────────────────────
+export interface AutoOptimizeTasks {
+  /** Safe temp/thumbnail cleanup (never personal folders). */
+  tempFiles: boolean
+  /** Flush the Windows DNS resolver cache. */
+  dnsCache: boolean
+  /** Trim the working set of idle heavy processes when RAM is under pressure. */
+  memoryTrim: boolean
+}
+
 export interface AppSettings {
   nvidiaApiKey: string
   aiModel: string
@@ -205,6 +214,58 @@ export interface AppSettings {
   licenseToken: string
   licenseEmail: string
   licensePlan: LicensePlan | null
+  // Automatic optimization
+  autoOptimizeEnabled: boolean
+  autoOptimizeIntervalHours: number
+  autoOptimizeTasks: AutoOptimizeTasks
+  /** Free-space percentage that triggers an extra cleanup; 0 disables it. */
+  autoOptimizeDiskThresholdPercent: number
+  /** Timestamp of the last automatic run, so restarts do not reset the schedule. */
+  lastAutoOptimizeAt: number
+  // Updates
+  autoCheckUpdates: boolean
+}
+
+export type AutoOptimizeTrigger = 'schedule' | 'low-disk' | 'manual'
+
+export interface AutoOptimizeResult {
+  timestamp: number
+  trigger: AutoOptimizeTrigger
+  freedMB: number
+  deletedFiles: number
+  tasks: string[]
+  errors: string[]
+  memoryFreedMB: number
+}
+
+export interface AutoOptimizeStatus {
+  enabled: boolean
+  running: boolean
+  lastRun: AutoOptimizeResult | null
+  nextRunAt: number | null
+  lastLowDiskRunAt: number | null
+}
+
+// ─── Updates ────────────────────────────────
+export type UpdateState =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'not-available'
+  | 'error'
+  | 'disabled'
+
+export interface UpdateStatus {
+  state: UpdateState
+  currentVersion: string
+  availableVersion?: string
+  /** 0-100 while downloading. */
+  progress?: number
+  bytesPerSecond?: number
+  error?: string
+  message?: string
 }
 
 export interface LicenseStatus {
@@ -243,6 +304,7 @@ export const IPC_CHANNELS = {
   // AI
   AI_CHAT: 'ai:chat',
   AI_ANALYZE: 'ai:analyze',
+  AI_LIST_MODELS: 'ai:list-models',
 
   // History
   GET_HISTORY: 'history:list',
@@ -260,11 +322,21 @@ export const IPC_CHANNELS = {
   OPTIMIZER_GET_STATUS: 'optimizer:get-status',
   OPTIMIZER_SET_MODE: 'optimizer:set-mode',
 
+  // Automatic optimization
+  AUTO_OPTIMIZE_GET_STATUS: 'auto-optimize:get-status',
+  AUTO_OPTIMIZE_RUN_NOW: 'auto-optimize:run-now',
+
+  // In-app updates
+  UPDATE_GET_STATUS: 'update:get-status',
+  UPDATE_CHECK: 'update:check',
+  UPDATE_INSTALL: 'update:install',
+
   // Process AI analysis
   ANALYZE_PROCESSES: 'processes:ai-analyze',
 
   // Events (main → renderer)
   METRICS_UPDATE: 'event:metrics-update',
   ACTION_COMPLETE: 'event:action-complete',
-  NOTIFICATION: 'event:notification'
+  NOTIFICATION: 'event:notification',
+  UPDATE_STATUS: 'event:update-status'
 } as const

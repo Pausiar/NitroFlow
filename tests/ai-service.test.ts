@@ -4,6 +4,7 @@ import type { SystemContext, ChatMessage } from '../src/shared/types'
 // Mock axios
 jest.mock('axios', () => ({
   post: jest.fn(),
+  get: jest.fn(),
   isAxiosError: jest.fn(() => false)
 }))
 
@@ -122,6 +123,31 @@ describe('AIService', () => {
       const result = await service.analyze(ctx, '')
       const allText = result.recommendations.join(' ').toLowerCase()
       expect(allText).toMatch(/ram|memoria/i)
+    })
+  })
+
+  describe('listModels', () => {
+    it('returns sorted, unique model ids from the NIM catalog', async () => {
+      ;(mockAxios.get as jest.Mock).mockResolvedValue({
+        data: { data: [{ id: 'nvidia/model-b' }, { id: 'nvidia/model-a' }, { id: 'nvidia/model-a' }] }
+      })
+
+      const result = await service.listModels('nvapi-key')
+
+      expect(result.models).toEqual(['nvidia/model-a', 'nvidia/model-b'])
+      expect(mockAxios.get).toHaveBeenCalledWith(
+        expect.stringContaining('/models'),
+        expect.objectContaining({ headers: { Authorization: 'Bearer nvapi-key' } })
+      )
+    })
+
+    it('returns an error when the catalog is unreachable', async () => {
+      ;(mockAxios.get as jest.Mock).mockRejectedValue(new Error('offline'))
+
+      const result = await service.listModels('')
+
+      expect(result.models).toEqual([])
+      expect(result.error).toBeTruthy()
     })
   })
 

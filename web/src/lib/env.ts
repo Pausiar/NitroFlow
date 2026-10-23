@@ -19,7 +19,12 @@ export const env = {
     process.env.NVIDIA_NIM_BASE_URL ||
     "https://integrate.api.nvidia.com/v1",
   aiProviderApiKey: process.env.AI_PROVIDER_API_KEY || process.env.NVIDIA_NIM_API_KEY || "",
-  aiProviderModel: process.env.AI_PROVIDER_MODEL || process.env.NVIDIA_NIM_MODEL || "z-ai/glm-5.1",
+  // NVIDIA retires hosted models regularly (Llama 3.1 8B, GLM 5.1 and others
+  // are gone). Verify with GET https://integrate.api.nvidia.com/v1/models.
+  aiProviderModel:
+    process.env.AI_PROVIDER_MODEL ||
+    process.env.NVIDIA_NIM_MODEL ||
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
   googleClientId: process.env.GOOGLE_CLIENT_ID || "",
   desktopAuthSecret: process.env.DESKTOP_AUTH_SECRET || ""
 };

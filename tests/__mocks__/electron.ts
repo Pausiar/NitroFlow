@@ -2,6 +2,8 @@
 const electron = {
   app: {
     getPath: jest.fn((name: string) => `/mock/${name}`),
+    getVersion: jest.fn(() => '1.2.0'),
+    isPackaged: false,
     whenReady: jest.fn(() => Promise.resolve()),
     quit: jest.fn(),
     on: jest.fn()

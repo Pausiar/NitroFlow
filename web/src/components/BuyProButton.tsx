@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Sparkles, ShieldCheck, Tag } from "lucide-react";
 import { createClient } from "@/lib/supabase-client";
@@ -15,8 +16,13 @@ export function BuyProButton({
   const [promo, setPromo] = useState("");
   const [showPromo, setShowPromo] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [accepted, setAccepted] = useState(false);
 
   const checkout = async () => {
+    if (!accepted) {
+      toast.error("Debes aceptar los terminos y la politica de privacidad para continuar");
+      return;
+    }
     setLoading(true);
 
     try {
@@ -35,7 +41,7 @@ export function BuyProButton({
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ promoCode: promo || null })
+        body: JSON.stringify({ promoCode: promo || null, termsAccepted: accepted })
       });
 
       if (res.status === 401) {
@@ -64,7 +70,29 @@ export function BuyProButton({
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      <button onClick={checkout} disabled={loading} className={base}>
+      <label className="flex items-start gap-2 text-[11px] leading-relaxed text-[var(--color-text-muted)]">
+        <input
+          type="checkbox"
+          checked={accepted}
+          onChange={(e) => setAccepted(e.target.checked)}
+          className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 accent-[var(--color-accent)]"
+          required
+        />
+        <span>
+          He leido y acepto los{" "}
+          <Link href="/legal/terminos" target="_blank" rel="noopener noreferrer" className="text-[var(--color-info)] underline">
+            Terminos de uso
+          </Link>{" "}
+          y la{" "}
+          <Link href="/legal/privacidad" target="_blank" rel="noopener noreferrer" className="text-[var(--color-info)] underline">
+            Politica de privacidad
+          </Link>
+          . Solicito el acceso inmediato al plan Pro y reconozco que, una vez iniciado el
+          servicio, pierdo el derecho de desistimiento de 14 dias.
+        </span>
+      </label>
+
+      <button onClick={checkout} disabled={loading || !accepted} className={base}>
         <Sparkles size={16} />
         {loading ? "Redirigiendo..." : "Comprar plan Pro"}
       </button>

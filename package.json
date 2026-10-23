@@ -12,7 +12,7 @@
     "preview": "electron-vite preview",
     "generate:icon": "node scripts/generate-icon.mjs",
     "prepackage": "npm run generate:icon",
-    "package": "electron-builder --win",
+    "package": "electron-builder --win --publish never",
     "lint": "eslint src --ext .ts,.tsx",
     "test": "jest",
     "test:coverage": "jest --coverage"
@@ -28,6 +28,7 @@
     "clsx": "^2.1.0",
     "electron-log": "^5.1.1",
     "electron-store": "^8.2.0",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^0.344.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -61,20 +62,40 @@
   "build": {
     "appId": "com.nitroflow.app",
     "productName": "NitroFlow",
+    "copyright": "Copyright © 2026 NitroFlow",
+    "artifactName": "NitroFlow-Setup-${version}.${ext}",
     "directories": {
       "output": "release"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Pausiar",
+        "repo": "NitroFlow",
+        "releaseType": "release"
+      }
+    ],
     "win": {
       "target": [
         "nsis"
       ],
       "icon": "resources/icon.ico",
-      "signAndEditExecutable": false,
+      "publisherName": null,
+      "legalTrademarks": "NitroFlow",
+      "signAndEditExecutable": true,
+      "verifyUpdateCodeSignature": true,
+      "signingHashAlgorithms": [
+        "sha256"
+      ],
+      "rfc3161TimeStampServer": "http://timestamp.digicert.com",
       "requestedExecutionLevel": "requireAdministrator"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "differentialPackage": true,
+      "deleteAppDataOnUninstall": false
     },
     "files": [
       "out/**/*"
@@ -106,7 +127,8 @@
     "moduleNameMapper": {
       "^electron$": "<rootDir>/tests/__mocks__/electron.ts",
       "^electron-store$": "<rootDir>/tests/__mocks__/electron-store.ts",
-      "^electron-log$": "<rootDir>/tests/__mocks__/electron-log.ts"
+      "^electron-log$": "<rootDir>/tests/__mocks__/electron-log.ts",
+      "^electron-updater$": "<rootDir>/tests/__mocks__/electron-updater.ts"
     },
     "collectCoverageFrom": [
       "src/main/services/**/*.ts",

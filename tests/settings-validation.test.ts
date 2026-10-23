@@ -56,6 +56,36 @@ describe('sanitizeSettingsUpdate', () => {
     ).toEqual({})
   })
 
+  it('accepts automatic optimization and update settings with clamped ranges', () => {
+    expect(
+      sanitizeSettingsUpdate({
+        autoOptimizeEnabled: false,
+        autoOptimizeIntervalHours: 999,
+        autoOptimizeTasks: { tempFiles: true, dnsCache: false, memoryTrim: true },
+        autoOptimizeDiskThresholdPercent: -5,
+        autoCheckUpdates: false,
+        lastAutoOptimizeAt: 123
+      })
+    ).toEqual({
+      autoOptimizeEnabled: false,
+      autoOptimizeIntervalHours: 168,
+      autoOptimizeTasks: { tempFiles: true, dnsCache: false, memoryTrim: true },
+      autoOptimizeDiskThresholdPercent: 0,
+      autoCheckUpdates: false
+    })
+  })
+
+  it('ignores incomplete task objects and wrong types for new settings', () => {
+    expect(
+      sanitizeSettingsUpdate({
+        autoOptimizeEnabled: 'yes',
+        autoOptimizeTasks: { tempFiles: true },
+        autoOptimizeDiskThresholdPercent: 'high',
+        autoCheckUpdates: 'true'
+      })
+    ).toEqual({})
+  })
+
   it('returns an empty object for non-objects', () => {
     expect(sanitizeSettingsUpdate(null)).toEqual({})
     expect(sanitizeSettingsUpdate('x')).toEqual({})

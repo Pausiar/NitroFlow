@@ -149,11 +149,19 @@ if (!gotSingleInstanceLock) {
       callback(false)
     )
 
-    setupIpcHandlers({
+    const services = setupIpcHandlers({
       systemMonitor,
       onSettingsSaved: (settings) => updateMonitoring(settings)
     })
+    services.autoOptimizer.start()
+    services.updateService.init()
     createWindow()
+
+    app.on('before-quit', () => {
+      systemMonitor.stop()
+      services.autoOptimizer.stop()
+      services.updateService.dispose()
+    })
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {

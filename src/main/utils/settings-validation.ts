@@ -27,5 +27,31 @@ export function sanitizeSettingsUpdate(input: unknown): Partial<AppSettings> {
   if (input.language === 'es' || input.language === 'en') out.language = input.language
   if (typeof input.notifications === 'boolean') out.notifications = input.notifications
   if (typeof input.startWithWindows === 'boolean') out.startWithWindows = input.startWithWindows
+  if (typeof input.autoOptimizeEnabled === 'boolean') out.autoOptimizeEnabled = input.autoOptimizeEnabled
+  if (
+    typeof input.autoOptimizeIntervalHours === 'number' &&
+    Number.isFinite(input.autoOptimizeIntervalHours)
+  ) {
+    out.autoOptimizeIntervalHours = Math.min(168, Math.max(1, Math.round(input.autoOptimizeIntervalHours)))
+  }
+  if (isRecord(input.autoOptimizeTasks)) {
+    const { tempFiles, dnsCache, memoryTrim } = input.autoOptimizeTasks
+    // Require the full object: saving a partial one would replace the stored
+    // tasks and silently turn the missing keys into `undefined`.
+    if (
+      typeof tempFiles === 'boolean' &&
+      typeof dnsCache === 'boolean' &&
+      typeof memoryTrim === 'boolean'
+    ) {
+      out.autoOptimizeTasks = { tempFiles, dnsCache, memoryTrim }
+    }
+  }
+  if (
+    typeof input.autoOptimizeDiskThresholdPercent === 'number' &&
+    Number.isFinite(input.autoOptimizeDiskThresholdPercent)
+  ) {
+    out.autoOptimizeDiskThresholdPercent = Math.min(50, Math.max(0, Math.round(input.autoOptimizeDiskThresholdPercent)))
+  }
+  if (typeof input.autoCheckUpdates === 'boolean') out.autoCheckUpdates = input.autoCheckUpdates
   return out
 }

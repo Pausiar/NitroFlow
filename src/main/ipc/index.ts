@@ -13,12 +13,19 @@ import { HistoryService } from '../services/history'
 import { SettingsService } from '../services/settings'
 import { OptimizerService } from '../services/optimizer'
 import { AuthService } from '../services/auth'
+import { AutoOptimizerService } from '../services/auto-optimizer'
+import { UpdateService } from '../services/update-service'
 
 export interface IpcDependencies {
   /** The single monitor instance owned by the main process (also pushes live metrics). */
   systemMonitor: SystemMonitor
   /** Called after settings were saved, so the main process can react (e.g. restart monitoring). */
   onSettingsSaved?: (settings: AppSettings) => void
+}
+
+export interface IpcServices {
+  autoOptimizer: AutoOptimizerService
+  updateService: UpdateService
 }
 
 const PERFORMANCE_MODES: readonly PerformanceMode[] = ['balanced', 'performance', 'gaming']
@@ -42,7 +49,7 @@ function broadcast(channel: string, payload?: unknown): void {
 const notify = (type: 'success' | 'error' | 'warning' | 'info', message: string): void =>
   broadcast(IPC_CHANNELS.NOTIFICATION, { type, message })
 
-export function setupIpcHandlers(deps: IpcDependencies): void {
+export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
   const { systemMonitor } = deps
   const processManager = new ProcessManager()
   const cleanupService = new CleanupService()
@@ -59,6 +66,11 @@ export function setupIpcHandlers(deps: IpcDependencies): void {
     historyService.record(opts)
     broadcast(IPC_CHANNELS.ACTION_COMPLETE, { type: opts.type })
   }
+
+  const autoOptimizer = new AutoOptimizerService({ notify, recordAction })
+  const updateService = new UpdateService((status) =>
+    broadcast(IPC_CHANNELS.UPDATE_STATUS, status)
+  )
 
   // Undo for actions that need other services (startup / service / optimizer).
   historyService.setUndoExecutor(async (payload: UndoPayload) => {
@@ -299,6 +311,15 @@ export function setupIpcHandlers(deps: IpcDependencies): void {
     }
   })
 
+  ipcMain.handle(IPC_CHANNELS.AI_LIST_MODELS, async () => {
+    try {
+      return await aiService.listModels(settingsService.get().nvidiaApiKey)
+    } catch (err) {
+      log.error('AI_LIST_MODELS error:', err)
+      return { models: [], error: String(err) }
+    }
+  })
+
   // ── Optimizer ────────────────────────────────────
   ipcMain.handle(IPC_CHANNELS.OPTIMIZER_GET_STATUS, () => {
     return optimizerService.getStatus()
@@ -328,6 +349,28 @@ export function setupIpcHandlers(deps: IpcDependencies): void {
       return { success: false, error: String(err) }
     }
   })
+
+  // ── Automatic optimization ───────────────────────
+  ipcMain.handle(IPC_CHANNELS.AUTO_OPTIMIZE_GET_STATUS, () => autoOptimizer.getStatus())
+
+  ipcMain.handle(IPC_CHANNELS.AUTO_OPTIMIZE_RUN_NOW, async () => {
+    const before = autoOptimizer.getStatus()
+    if (before.running) {
+      return { success: false, error: 'Ya hay una optimización en curso', status: before }
+    }
+    const result = await autoOptimizer.runNow()
+    return {
+      success: Boolean(result),
+      error: result ? undefined : 'No se pudo ejecutar la optimización automática',
+      result,
+      status: autoOptimizer.getStatus()
+    }
+  })
+
+  // ── In-app updates ───────────────────────────────
+  ipcMain.handle(IPC_CHANNELS.UPDATE_GET_STATUS, () => updateService.getStatus())
+  ipcMain.handle(IPC_CHANNELS.UPDATE_CHECK, () => updateService.check())
+  ipcMain.handle(IPC_CHANNELS.UPDATE_INSTALL, () => updateService.quitAndInstall())
 
   // ── History ──────────────────────────────────────
   ipcMain.handle(IPC_CHANNELS.GET_HISTORY, () => {
@@ -382,4 +425,6 @@ export function setupIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IPC_CHANNELS.LOGOUT_LICENSE, () => {
     return authService.logout()
   })
+
+  return { autoOptimizer, updateService }
 }

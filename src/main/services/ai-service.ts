@@ -6,13 +6,18 @@ import type { ChatMessage, SystemContext, ProcessInfo, ProcessAIVerdict } from '
 const NVIDIA_NIM_BASE_URL = (
   process.env.NVIDIA_NIM_BASE_URL || 'https://integrate.api.nvidia.com/v1'
 ).replace(/\/+$/, '')
-const DEFAULT_MODEL = 'meta/llama-3.1-8b-instruct'
+// Model IDs hosted by NVIDIA NIM change often: Llama 3.1 8B, Llama 3 8B and
+// Mistral 7B v0.3 are no longer served by integrate.api.nvidia.com. Keep this
+// list in sync with `GET https://integrate.api.nvidia.com/v1/models` (the app
+// can also fetch the live list from Ajustes).
+const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b'
 // If the configured model is rejected (404 / unknown model), transparently
 // fall back to these known-good NVIDIA NIM models, in order.
 const FALLBACK_MODELS = [
-  'meta/llama-3.1-8b-instruct',
-  'meta/llama3-8b-instruct',
-  'mistralai/mistral-7b-instruct-v0.3'
+  'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'nvidia/nemotron-nano-3-30b-a3b',
+  'openai/gpt-oss-20b',
+  'z-ai/glm-5.3-flash'
 ]
 
 interface NimMessage {
@@ -27,6 +32,38 @@ interface NimOptions {
 }
 
 export class AIService {
+  /**
+   * Live model catalog of the configured NIM endpoint. The static list above
+   * goes stale (NVIDIA retires models regularly), so the settings screen can
+   * refresh it and let the user pick an ID that is actually served.
+   */
+  async listModels(apiKey: string): Promise<{ models: string[]; error?: string }> {
+    try {
+      const { data } = await axios.get(`${NVIDIA_NIM_BASE_URL}/models`, {
+        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
+        timeout: 15000
+      })
+      const raw = Array.isArray(data?.data) ? data.data : []
+      const models = Array.from(
+        new Set(
+          raw
+            .map((m: { id?: unknown }) => (typeof m?.id === 'string' ? m.id : ''))
+            .filter((id: string) => id.length > 0)
+        )
+      ).sort() as string[]
+      if (models.length === 0) {
+        return { models: [], error: 'El servicio de IA no devolvió ningún modelo' }
+      }
+      return { models }
+    } catch (err) {
+      log.error('AIService.listModels error:', err)
+      return {
+        models: [],
+        error: this.describeError(err)
+      }
+    }
+  }
+
   /**
    * Call the NVIDIA NIM (OpenAI-compatible) chat completions endpoint with
    * automatic model fallback. Throws a clean Error on failure so callers can

@@ -6,7 +6,9 @@ import { getStripe } from "@/lib/stripe";
 import type Stripe from "stripe";
 
 const bodySchema = z.object({
-  promoCode: z.string().nullable().optional()
+  promoCode: z.string().nullable().optional(),
+  // The terms/privacy checkbox is mandatory before a subscription can start.
+  termsAccepted: z.literal(true)
 });
 
 export async function POST(request: Request) {
@@ -64,9 +66,12 @@ export async function POST(request: Request) {
       cancel_url: `${env.appUrl}/?canceled=1`,
       allow_promotion_codes: true,
       discounts: stripePromotionCodeId ? [{ promotion_code: stripePromotionCodeId }] : undefined,
+      locale: "es",
       metadata: {
         userId: user.id,
-        promoCode: normalizedPromoCode || ""
+        promoCode: normalizedPromoCode || "",
+        termsAccepted: "true",
+        termsAcceptedAt: new Date().toISOString()
       }
     });
   } catch {

@@ -56,11 +56,13 @@ const features = [
   }
 ];
 
+// Avoid unsubstantiated performance claims (average GB freed, % faster boot):
+// they are difficult to prove and create consumer-protection risk.
 const stats = [
-  { label: "Espacio liberado promedio", value: "12 GB" },
-  { label: "Reduccion tiempo de arranque", value: "38%" },
-  { label: "Procesos protegidos", value: "120+" },
-  { label: "Modelos IA soportados", value: "3" }
+  { label: "Sistemas compatibles", value: "Win 10/11" },
+  { label: "Modelos de IA disponibles", value: "7" },
+  { label: "Procesos criticos protegidos", value: "30+" },
+  { label: "Datos de tarjeta almacenados", value: "0" }
 ];
 
 const faqs = [
@@ -78,7 +80,7 @@ const faqs = [
   },
   {
     q: "Puedo cancelar el plan Pro?",
-    a: "Si, en cualquier momento desde tu portal de cliente de Stripe. Mantienes acceso hasta el final del periodo facturado."
+    a: "Si, en cualquier momento abriendo un ticket de soporte desde tu panel. Se detienen las renovaciones y mantienes acceso hasta el final del periodo facturado."
   }
 ];
 

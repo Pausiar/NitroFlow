@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAppStore } from '../store/app.store'
+import type { UpdateStatus } from '../../../shared/types'
 import { Layout } from './Layout/Layout'
 import { Dashboard } from './Dashboard/Dashboard'
 import { Cleanup } from './Cleanup/Cleanup'
@@ -35,8 +36,15 @@ declare global {
       aiChat: (messages: unknown[], context: unknown) => Promise<unknown>
       aiAnalyze: (context: unknown) => Promise<unknown>
       analyzeProcesses: (processes: unknown[]) => Promise<unknown>
+      listAIModels: () => Promise<unknown>
       getOptimizerStatus: () => Promise<unknown>
       setOptimizerMode: (mode: string) => Promise<unknown>
+      getAutoOptimizeStatus: () => Promise<unknown>
+      runAutoOptimize: () => Promise<unknown>
+      getUpdateStatus: () => Promise<unknown>
+      checkForUpdates: () => Promise<unknown>
+      installUpdate: () => Promise<unknown>
+      onUpdateStatus: (cb: (s: unknown) => void) => () => void
       getHistory: () => Promise<unknown>
       undoAction: (id: string) => Promise<unknown>
       getSettings: () => Promise<unknown>
@@ -90,10 +98,24 @@ export function App() {
       })
     })
 
+    // Announce a downloaded update even if the user is not on Ajustes.
+    const unsubUpdate = window.electronAPI?.onUpdateStatus((s) => {
+      const status = s as UpdateStatus
+      if (status.state === 'downloaded') {
+        addNotification({
+          type: 'success',
+          message: status.availableVersion
+            ? `Actualización ${status.availableVersion} lista. Reinicia para instalarla.`
+            : 'Actualización lista. Reinicia para instalarla.'
+        })
+      }
+    })
+
     return () => {
       unsubMetrics?.()
       unsubNotify?.()
       unsubAction?.()
+      unsubUpdate?.()
     }
   }, [])
 

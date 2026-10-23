@@ -6,9 +6,22 @@ import type { AppSettings } from '../../shared/types'
 
 export const DEFAULT_WEB_API_BASE_URL = 'https://web-tau-two-22.vercel.app'
 
-const DEFAULT_SETTINGS: AppSettings = {
+// Model IDs NVIDIA no longer serves on integrate.api.nvidia.com. Existing
+// installations kept them in settings.json, so the assistant failed until the
+// user changed the model manually. Migrate them to the current default.
+const RETIRED_AI_MODELS = new Set([
+  'meta/llama-3.1-8b-instruct',
+  'meta/llama-3.1-70b-instruct',
+  'meta/llama3-8b-instruct',
+  'mistral/mistral-7b-instruct-v0.3',
+  'z-ai/glm-5.1',
+  'zai-org/glm-5.1',
+  'glm-5.1'
+])
+
+export const DEFAULT_SETTINGS: AppSettings = {
   nvidiaApiKey: '',
-  aiModel: 'meta/llama-3.1-8b-instruct',
+  aiModel: 'nvidia/nemotron-3.5-lightning-30b-a3b',
   optimizationProfile: 'quick',
   autoMonitor: true,
   monitorIntervalSeconds: 3,
@@ -20,7 +33,17 @@ const DEFAULT_SETTINGS: AppSettings = {
   webApiBaseUrl: DEFAULT_WEB_API_BASE_URL,
   licenseToken: '',
   licenseEmail: '',
-  licensePlan: null
+  licensePlan: null,
+  autoOptimizeEnabled: true,
+  autoOptimizeIntervalHours: 24,
+  autoOptimizeTasks: {
+    tempFiles: true,
+    dnsCache: true,
+    memoryTrim: false
+  },
+  autoOptimizeDiskThresholdPercent: 10,
+  lastAutoOptimizeAt: 0,
+  autoCheckUpdates: true
 }
 
 export class SettingsService {
@@ -66,7 +89,23 @@ export class SettingsService {
     try {
       if (fs.existsSync(this.storePath)) {
         const raw = fs.readFileSync(this.storePath, 'utf-8')
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }
+        const parsed = JSON.parse(raw) as Partial<AppSettings>
+        const aiModel =
+          typeof parsed.aiModel === 'string' &&
+          parsed.aiModel.trim() &&
+          !RETIRED_AI_MODELS.has(parsed.aiModel.trim())
+            ? parsed.aiModel.trim()
+            : DEFAULT_SETTINGS.aiModel
+        return {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          aiModel,
+          // Settings saved by older versions have no auto-optimization block.
+          autoOptimizeTasks: {
+            ...DEFAULT_SETTINGS.autoOptimizeTasks,
+            ...(parsed.autoOptimizeTasks ?? {})
+          }
+        }
       }
     } catch (err) {
       log.warn('Failed to load settings, using defaults:', err)

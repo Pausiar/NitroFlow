@@ -51,6 +51,28 @@ describe('SettingsService', () => {
     })
   })
 
+  describe('migration', () => {
+    it('replaces retired NVIDIA models with the current default', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(SettingsService as any).instance = undefined
+      fs.writeFileSync(
+        storeFile,
+        JSON.stringify({ aiModel: 'meta/llama-3.1-8b-instruct' }),
+        'utf-8'
+      )
+      const svc = SettingsService.getInstance()
+      expect(svc.get().aiModel).toBe('nvidia/nemotron-3.5-lightning-30b-a3b')
+    })
+
+    it('keeps a custom model that is not known to be retired', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(SettingsService as any).instance = undefined
+      fs.writeFileSync(storeFile, JSON.stringify({ aiModel: 'nvidia/custom-model' }), 'utf-8')
+      const svc = SettingsService.getInstance()
+      expect(svc.get().aiModel).toBe('nvidia/custom-model')
+    })
+  })
+
   describe('save', () => {
     it('persists settings and retrieves them', () => {
       const svc = SettingsService.getInstance()

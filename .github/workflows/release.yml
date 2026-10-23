@@ -7,15 +7,22 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v1.2.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.2.0'
 
 jobs:
   build:
     runs-on: windows-latest
     permissions:
       contents: write
+    env:
+      # Optional code-signing certificate (base64 .pfx) and its password.
+      # Create these repository secrets after buying an OV/EV certificate:
+      #   WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD
+      # Without them the build still works but Windows will show SmartScreen
+      # and antivirus products are more likely to flag the installer.
+      HAS_WIN_CERT: ${{ secrets.WIN_CSC_LINK != '' }}
 
     steps:
       - name: Checkout repository
@@ -30,13 +37,37 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run tests
+        run: npm test
+
       - name: Build (electron-vite)
         run: npm run build
 
-      - name: Package (electron-builder)
+      - name: Package (signed)
+        if: env.HAS_WIN_CERT == 'true'
+        run: npm run package
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Package (unsigned)
+        if: env.HAS_WIN_CERT != 'true'
         run: npm run package
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Authenticode signature
+        if: env.HAS_WIN_CERT == 'true'
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem release/*.exe | Select-Object -First 1
+          if (-not $installer) { throw 'No installer found in release/' }
+          $signature = Get-AuthenticodeSignature $installer.FullName
+          Write-Host "Signature status: $($signature.Status) - $($signature.SignerCertificate.Subject)"
+          if ($signature.Status -ne 'Valid') {
+            throw "The installer is not validly signed (status: $($signature.Status))"
+          }
 
       - name: Determine release tag
         id: tag
@@ -56,7 +87,8 @@ jobs:
           draft: false
           prerelease: false
           files: |
-            release/**/*.exe
+            release/*.exe
+            release/*.blockmap
             release/latest.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

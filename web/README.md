@@ -28,8 +28,16 @@ Completa `.env.local` y configura los mismos valores en Vercel:
 - `STRIPE_PRO_PRICE_ID`
 - `AI_PROVIDER_BASE_URL`
 - `AI_PROVIDER_API_KEY`
-- `AI_PROVIDER_MODEL`
+- `AI_PROVIDER_MODEL` (por defecto `nvidia/nemotron-3.5-lightning-30b-a3b`; consulta los IDs vigentes con `curl https://integrate.api.nvidia.com/v1/models`)
 - `GOOGLE_CLIENT_ID`
+
+Identificacion legal (obligatoria antes de publicar):
+
+- `NEXT_PUBLIC_LEGAL_NAME` (nombre o razon social del titular)
+- `NEXT_PUBLIC_LEGAL_NIF`
+- `NEXT_PUBLIC_LEGAL_ADDRESS` (domicilio fiscal)
+- `NEXT_PUBLIC_LEGAL_EMAIL` (correo de contacto y privacidad)
+- `NEXT_PUBLIC_LEGAL_REGISTRY` (datos registrales, si aplica)
 
 > Las variables legacy `NVIDIA_NIM_*` siguen soportadas como fallback privado de servidor para no romper despliegues existentes, pero no deben usarse en textos publicos.
 
@@ -58,6 +66,10 @@ Completa `.env.local` y configura los mismos valores en Vercel:
 - Dashboard usuario: `/dashboard`
 - Soporte/tickets: `/support`
 - Admin: `/admin`
+- Aviso legal: `/legal/aviso-legal`
+- Privacidad: `/legal/privacidad`
+- Terminos y desistimiento: `/legal/terminos`
+- Cookies: `/legal/cookies`
 - Checkout API: `/api/stripe/checkout`
 - Webhook Stripe: `/api/stripe/webhook`
 
@@ -78,3 +90,13 @@ npm run dev
 ```
 
 Deploy recomendado: Vercel (root directory = `web`).
+
+## 9. Cumplimiento legal
+
+Antes de publicar, completa las variables `NEXT_PUBLIC_LEGAL_*` del apartado 2. El sitio incluye:
+
+- `/legal/aviso-legal`, `/legal/privacidad`, `/legal/terminos` y `/legal/cookies`
+- Banner de cookies (solo cookies tecnicas) y boton "Preferencias de cookies" en el pie
+- Checkbox obligatorio de Terminos y Privacidad en el checkout; la API rechaza el pago si no se envia `termsAccepted: true`
+
+Los textos son una base tecnica; conviene que un abogado los revise antes de operar comercialmente.
