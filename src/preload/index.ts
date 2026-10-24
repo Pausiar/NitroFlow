@@ -58,6 +58,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAutoOptimizeStatus: () => ipcRenderer.invoke(IPC_CHANNELS.AUTO_OPTIMIZE_GET_STATUS),
   runAutoOptimize: () => ipcRenderer.invoke(IPC_CHANNELS.AUTO_OPTIMIZE_RUN_NOW),
 
+  // Professional optimization
+  scanProOptimizer: () => ipcRenderer.invoke(IPC_CHANNELS.PRO_OPTIMIZE_SCAN),
+  applyProOptimizer: (ids: string[]) => ipcRenderer.invoke(IPC_CHANNELS.PRO_OPTIMIZE_APPLY, ids),
+  revertProOptimizer: (ids: string[]) => ipcRenderer.invoke(IPC_CHANNELS.PRO_OPTIMIZE_REVERT, ids),
+
   // In-app updates
   getUpdateStatus: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_GET_STATUS),
   checkForUpdates: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_CHECK),

@@ -1,6 +1,6 @@
 {
   "name": "nitroflow",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "NitroFlow – Intelligent Windows System Optimizer",
   "main": "out/main/index.js",
   "author": "NitroFlow",

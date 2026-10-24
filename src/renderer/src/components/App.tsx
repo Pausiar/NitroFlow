@@ -9,6 +9,7 @@ import { Registry } from './Registry/Registry'
 import { Startup } from './Startup/Startup'
 import { AIChat } from './AI/AIChat'
 import { Optimizer } from './Optimizer/Optimizer'
+import { ProOptimizer } from './ProOptimizer/ProOptimizer'
 import { Settings } from './Settings/Settings'
 import { History } from './Layout/History'
 import { NotificationStack } from './Layout/NotificationStack'
@@ -42,6 +43,9 @@ declare global {
       setOptimizerMode: (mode: string) => Promise<unknown>
       getAutoOptimizeStatus: () => Promise<unknown>
       runAutoOptimize: () => Promise<unknown>
+      scanProOptimizer: () => Promise<unknown>
+      applyProOptimizer: (ids: string[]) => Promise<unknown>
+      revertProOptimizer: (ids: string[]) => Promise<unknown>
       getUpdateStatus: () => Promise<unknown>
       checkForUpdates: () => Promise<unknown>
       installUpdate: () => Promise<unknown>
@@ -131,6 +135,7 @@ export function App() {
       {currentPage === 'startup' && <Startup />}
       {currentPage === 'ai' && <AIChat />}
       {currentPage === 'optimizer' && <Optimizer />}
+      {currentPage === 'pro' && <ProOptimizer />}
       {currentPage === 'settings' && <Settings />}
       {currentPage === 'history' && <History />}
       {currentPage === 'license' && <License />}

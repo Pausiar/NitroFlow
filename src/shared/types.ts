@@ -164,6 +164,8 @@ export type UndoPayload =
   | { kind: 'startup'; id: string; enabled: boolean }
   | { kind: 'service'; name: string; action: 'start' | 'stop' }
   | { kind: 'optimizer'; mode: PerformanceMode }
+  | { kind: 'proService'; name: string; startMode: string; running: boolean }
+  | { kind: 'proTweak'; key: string; name: string; existed: boolean; previous: number }
 
 export type ActionType =
   | 'cleanup'
@@ -172,6 +174,39 @@ export type ActionType =
   | 'process'
   | 'service'
   | 'settings'
+
+// ─── Professional optimization ──────────────
+export type ProOptimizeCategory = 'service' | 'tweak'
+export type ProOptimizeRisk = 'safe' | 'advanced'
+export type ProOptimizeState = 'pending' | 'applied' | 'unsupported'
+
+export interface ProOptimizeItem {
+  id: string
+  category: ProOptimizeCategory
+  title: string
+  description: string
+  /** What the user gains, e.g. "1 proceso menos". */
+  impact: string
+  risk: ProOptimizeRisk
+  state: ProOptimizeState
+  /** Human readable current value (start type, running state, registry value). */
+  currentValue: string
+}
+
+export interface ProOptimizeScanResult {
+  items: ProOptimizeItem[]
+  /** Active process count on Windows, null when it could not be read. */
+  processCount: number | null
+  /** False outside Windows: the catalog is shown but cannot be applied. */
+  supported: boolean
+}
+
+export interface ProOptimizeApplyResult {
+  applied: string[]
+  errors: string[]
+  /** Undo data for the history entries recorded for this batch. */
+  entries: Array<{ id: string; description: string; undo: UndoPayload }>
+}
 
 // ─── Optimizer ──────────────────────────────
 export type PerformanceMode = 'balanced' | 'performance' | 'gaming'
@@ -326,6 +361,11 @@ export const IPC_CHANNELS = {
   // Automatic optimization
   AUTO_OPTIMIZE_GET_STATUS: 'auto-optimize:get-status',
   AUTO_OPTIMIZE_RUN_NOW: 'auto-optimize:run-now',
+
+  // Professional optimization
+  PRO_OPTIMIZE_SCAN: 'pro-optimize:scan',
+  PRO_OPTIMIZE_APPLY: 'pro-optimize:apply',
+  PRO_OPTIMIZE_REVERT: 'pro-optimize:revert',
 
   // In-app updates
   UPDATE_GET_STATUS: 'update:get-status',

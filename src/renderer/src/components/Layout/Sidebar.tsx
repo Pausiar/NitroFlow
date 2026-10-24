@@ -7,6 +7,7 @@ import {
   Rocket,
   Bot,
   Zap,
+  Sparkles,
   Settings,
   Clock,
   KeyRound
@@ -20,6 +21,7 @@ const navItems = [
   { id: 'registry', label: 'Registro', icon: Database },
   { id: 'startup', label: 'Inicio', icon: Rocket },
   { id: 'optimizer', label: 'Rendimiento', icon: Zap },
+  { id: 'pro', label: 'Optimización pro', icon: Sparkles },
   { id: 'ai', label: 'Asistente IA', icon: Bot },
 ] as const
 

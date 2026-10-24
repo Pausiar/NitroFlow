@@ -14,6 +14,7 @@ import { SettingsService } from '../services/settings'
 import { OptimizerService } from '../services/optimizer'
 import { AuthService } from '../services/auth'
 import { AutoOptimizerService } from '../services/auto-optimizer'
+import { ProOptimizerService } from '../services/pro-optimizer'
 import { UpdateService } from '../services/update-service'
 
 export interface IpcDependencies {
@@ -60,6 +61,7 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
   const settingsService = SettingsService.getInstance()
   const optimizerService = OptimizerService.getInstance()
   const authService = new AuthService()
+  const proOptimizer = new ProOptimizerService()
 
   /** Records an action and tells the renderer to refresh its history list. */
   const recordAction = (opts: Parameters<HistoryService['record']>[0]): void => {
@@ -81,6 +83,9 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
         return processManager.setServiceState(payload.name, payload.action)
       case 'optimizer':
         return optimizerService.applyMode(payload.mode)
+      case 'proService':
+      case 'proTweak':
+        return proOptimizer.undo(payload)
     }
   })
 
@@ -367,6 +372,57 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
       error: result ? undefined : 'No se pudo ejecutar la optimización automática',
       result,
       status: autoOptimizer.getStatus()
+    }
+  })
+
+  // ── Professional optimization ────────────────────
+  ipcMain.handle(IPC_CHANNELS.PRO_OPTIMIZE_SCAN, async () => {
+    try {
+      return await proOptimizer.scan()
+    } catch (err) {
+      log.error('PRO_OPTIMIZE_SCAN error:', err)
+      return { items: [], processCount: null, supported: false }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.PRO_OPTIMIZE_APPLY, async (_event, ids: unknown) => {
+    if (!isStringArray(ids)) {
+      return { applied: [], errors: ['Petición inválida'], entries: [] }
+    }
+    try {
+      const result = await proOptimizer.apply(ids)
+      for (const entry of result.entries) {
+        recordAction({
+          type: entry.id.startsWith('svc-') ? 'service' : 'settings',
+          description: `Optimización profesional: ${entry.description}`,
+          details: 'Aplicado desde Optimización profesional. Se puede deshacer desde el historial.',
+          reversible: true,
+          undo: entry.undo
+        })
+      }
+      if (result.applied.length > 0) {
+        notify('success', `Optimización profesional: ${result.applied.length} cambios aplicados`)
+      }
+      return result
+    } catch (err) {
+      log.error('PRO_OPTIMIZE_APPLY error:', err)
+      return { applied: [], errors: [String(err)], entries: [] }
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.PRO_OPTIMIZE_REVERT, async (_event, ids: unknown) => {
+    if (!isStringArray(ids)) {
+      return { applied: [], errors: ['Petición inválida'], entries: [] }
+    }
+    try {
+      const result = await proOptimizer.revert(ids)
+      if (result.applied.length > 0) {
+        notify('info', `Optimización profesional: ${result.applied.length} cambios revertidos`)
+      }
+      return result
+    } catch (err) {
+      log.error('PRO_OPTIMIZE_REVERT error:', err)
+      return { applied: [], errors: [String(err)], entries: [] }
     }
   })
 

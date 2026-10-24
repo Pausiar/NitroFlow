@@ -14,7 +14,18 @@ import type {
   LicensePlan
 } from '../../../shared/types'
 
-type Page = 'dashboard' | 'cleanup' | 'processes' | 'registry' | 'startup' | 'ai' | 'optimizer' | 'settings' | 'history' | 'license'
+type Page =
+  | 'dashboard'
+  | 'cleanup'
+  | 'processes'
+  | 'registry'
+  | 'startup'
+  | 'ai'
+  | 'optimizer'
+  | 'pro'
+  | 'settings'
+  | 'history'
+  | 'license'
 
 interface Notification {
   id: string

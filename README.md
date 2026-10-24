@@ -44,6 +44,12 @@ NitroFlow is a professional desktop application for Windows 10/11 that combines 
 - Extra cleanup when the system drive falls below a configurable free-space threshold
 - Every run is recorded in the history and announced with a notification
 
+### ⚙️ Professional Optimization
+- Curated list of unnecessary Windows services (telemetry, Xbox, fax, retail demo, remote registry…) with their current state
+- Advanced toggles for Search indexing, SysMain and the print spooler
+- Performance tweaks: background apps, transparency, taskbar animations, menu delay, visual effects, desktop startup delay and Windows tips
+- Each change records its previous value, so it can be undone from the History page
+
 ### 🔄 In-App Updates
 - Checks for new releases in the background and installs them without downloading the installer again
 - NSIS differential updates: only the changed blocks are downloaded
