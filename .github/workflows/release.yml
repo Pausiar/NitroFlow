@@ -4,15 +4,63 @@ on:
   push:
     tags:
       - 'v*'
+    branches:
+      - main
+    # Path filters are ignored for tag pushes, so tagging still always releases.
+    paths:
+      - 'package.json'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.2.0)'
-        required: true
-        default: 'v1.2.0'
+        description: 'Release tag (e.g. v1.3.1). Empty uses the version in package.json'
+        required: false
+        default: ''
 
 jobs:
+  meta:
+    name: Resolve release tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.TAG }}
+      publish: ${{ steps.check.outputs.PUBLISH }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: tag
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          elif [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+            TAG="v$VERSION"
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $TAG"
+
+      - name: Skip when the release already exists
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ steps.tag.outputs.TAG }}" > /dev/null 2>&1; then
+            echo "PUBLISH=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release ${{ steps.tag.outputs.TAG }} already exists; nothing to publish."
+          else
+            echo "PUBLISH=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    name: Build, sign and publish
+    needs: meta
+    if: needs.meta.outputs.publish == 'true'
     runs-on: windows-latest
     permissions:
       contents: write
@@ -69,21 +117,11 @@ jobs:
             throw "The installer is not validly signed (status: $($signature.Status))"
           }
 
-      - name: Determine release tag
-        id: tag
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "TAG=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "TAG=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag.outputs.TAG }}
-          name: NitroFlow ${{ steps.tag.outputs.TAG }}
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: NitroFlow ${{ needs.meta.outputs.tag }}
           draft: false
           prerelease: false
           files: |

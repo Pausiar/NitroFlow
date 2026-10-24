@@ -149,9 +149,9 @@ npm run test:coverage  # With coverage report
 
 NitroFlow updates itself with `electron-updater` (NSIS differential updates):
 
-1. Bump `version` in `package.json`.
-2. Commit, push, and create a tag `v<version>` (or run the workflow manually).
-3. `.github/workflows/release.yml` runs the tests, builds the app and publishes `NitroFlow-Setup-<version>.exe` together with `latest.yml` and the `.blockmap` files.
+1. Bump the version: `npm version 1.3.1 --no-git-tag-version` (updates `package.json` and `package-lock.json`).
+2. Commit and push to `main`. `.github/workflows/release.yml` reads the new version, derives the tag `v<version>` and publishes the release. Pushing a `v<version>` tag or running the workflow manually also works, and a version whose release already exists is skipped instead of rebuilt.
+3. The workflow runs the tests, builds the app and publishes `NitroFlow-Setup-<version>.exe` together with `latest.yml` and the `.blockmap` files.
 4. Installed apps check for updates shortly after launch and every 6 hours (or when the user presses **Buscar actualizaciones** in Ajustes). Only the changed blocks are downloaded, and the app offers **Reiniciar e instalar**.
 
 The updater reads the GitHub provider configured in `build.publish` (`Pausiar/NitroFlow`). Never delete `latest.yml` or a `.blockmap` from a release: clients need them to find and apply an update. GitHub must serve those files without authentication; if the repository is private, publish the update files to a public mirror (or switch the provider to a public feed). Signed builds automatically record the certificate publisher in `app-update.yml`, so `electron-updater` verifies the downloaded installer's signature.
