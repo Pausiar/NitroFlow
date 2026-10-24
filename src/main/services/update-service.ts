@@ -8,15 +8,34 @@ const STARTUP_CHECK_DELAY_MS = 30_000
 const PERIODIC_CHECK_MS = 6 * 60 * 60 * 1000
 const PROGRESS_THROTTLE_MS = 500
 
-const describeError = (err: unknown): string => {
-  const message = err instanceof Error ? err.message : String(err)
+const MAX_ERROR_LENGTH = 190
+
+/**
+ * electron-updater puts the whole HTTP response (headers, cookies, redirect
+ * chain) into the error message. The UI only has room for one readable line,
+ * so keep the first one, cap its length and translate the common cases.
+ */
+export const describeError = (err: unknown): string => {
+  const raw = err instanceof Error ? err.message : String(err)
+  const firstLine = (raw.split(/\r?\n/, 1)[0] ?? '').trim()
+  const message =
+    firstLine.length > MAX_ERROR_LENGTH
+      ? `${firstLine.slice(0, MAX_ERROR_LENGTH).trimEnd()}…`
+      : firstLine
+
+  if (/\b404\b/.test(message)) {
+    return 'No se encontró el canal de actualizaciones (404). El repositorio de releases tiene que ser público para que la app pueda descargar versiones nuevas.'
+  }
+  if (/\b40[13]\b/.test(message)) {
+    return 'El servidor de actualizaciones rechazó la petición. El repositorio de releases tiene que ser público (o el feed de actualizaciones accesible sin iniciar sesión).'
+  }
   if (/net::|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|network/i.test(message)) {
     return 'No se pudo conectar con el servidor de actualizaciones'
   }
   if (/signature|publisher/i.test(message)) {
     return 'La actualización no tiene una firma válida'
   }
-  return message
+  return message || 'No se pudo comprobar si hay actualizaciones'
 }
 
 /**

@@ -84,6 +84,9 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
     }
   })
 
+  // ── App info ────────────────────────────────────
+  ipcMain.handle(IPC_CHANNELS.GET_APP_VERSION, () => app.getVersion())
+
   // ── System Metrics ──────────────────────────────
   ipcMain.handle(IPC_CHANNELS.GET_METRICS, async () => {
     try {

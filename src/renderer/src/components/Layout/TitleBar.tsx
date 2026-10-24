@@ -1,6 +1,23 @@
+import { useEffect, useState } from 'react'
 import { BrandLogo } from './BrandLogo'
 
 export function TitleBar() {
+  // Read the real version instead of hardcoding it, so it follows package.json.
+  const [version, setVersion] = useState('')
+
+  useEffect(() => {
+    let mounted = true
+    const request = window.electronAPI?.getAppVersion()
+    request
+      ?.then((value) => {
+        if (mounted && typeof value === 'string' && value) setVersion(`v${value}`)
+      })
+      .catch(() => undefined)
+    return () => {
+      mounted = false
+    }
+  }, [])
+
   const handleMinimize = () => window.electronAPI?.minimize()
   const handleMaximize = () => window.electronAPI?.maximize()
   const handleClose = () => window.electronAPI?.close()
@@ -9,7 +26,7 @@ export function TitleBar() {
     <div className="titlebar-drag flex items-center justify-between h-10 bg-fluent-bg border-b border-fluent-border px-4 flex-shrink-0 select-none">
       <div className="flex items-center gap-2">
         <BrandLogo size={20} />
-        <span className="text-xs text-fluent-textMuted ml-1">v1.1.0</span>
+        {version && <span className="text-xs text-fluent-textMuted ml-1">{version}</span>}
       </div>
 
       <div className="titlebar-no-drag flex items-center gap-1">

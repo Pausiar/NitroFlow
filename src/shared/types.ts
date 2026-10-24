@@ -280,6 +280,7 @@ export interface LicenseStatus {
 export const IPC_CHANNELS = {
   // System
   GET_METRICS: 'system:get-metrics',
+  GET_APP_VERSION: 'app:get-version',
   SUBSCRIBE_METRICS: 'system:subscribe',
   UNSUBSCRIBE_METRICS: 'system:unsubscribe',
 

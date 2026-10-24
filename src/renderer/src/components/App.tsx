@@ -21,6 +21,7 @@ declare global {
       minimize: () => void
       maximize: () => void
       close: () => void
+      getAppVersion: () => Promise<unknown>
       getMetrics: () => Promise<unknown>
       onMetricsUpdate: (cb: (m: unknown) => void) => () => void
       getProcesses: () => Promise<unknown>

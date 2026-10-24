@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   maximize: () => ipcRenderer.send('window:maximize'),
   close: () => ipcRenderer.send('window:close'),
 
+  // App info
+  getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.GET_APP_VERSION),
+
   // System metrics
   getMetrics: () => ipcRenderer.invoke(IPC_CHANNELS.GET_METRICS),
   onMetricsUpdate: (cb: (metrics: unknown) => void) => {

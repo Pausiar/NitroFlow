@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { UpdateService } from '../src/main/services/update-service'
+import { UpdateService, describeError } from '../src/main/services/update-service'
 
 const emitter = autoUpdater as unknown as {
   emit: (event: string, ...args: unknown[]) => boolean
@@ -59,5 +59,29 @@ describe('UpdateService', () => {
 
     expect(status.state).toBe('error')
     expect(status.error).toContain('servidor de actualizaciones')
+  })
+})
+
+describe('describeError', () => {
+  // electron-updater attaches the raw HTTP response to the message; the UI must
+  // never show its headers or cookies.
+  const httpError =
+    '404 "method: GET url: https://github.com/Pausiar/NitroFlow/releases.atom\\n\\nPlease double check that your authentication token is correct." Headers: {"set-cookie":["gh_sess=super-secret"]}'
+
+  it('keeps a single readable line and drops the response headers', () => {
+    const message = describeError(new Error(httpError))
+
+    expect(message).not.toContain('gh_sess')
+    expect(message).not.toContain('\n')
+    expect(message.length).toBeLessThanOrEqual(190)
+  })
+
+  it('explains that the release feed has to be public', () => {
+    expect(describeError(new Error(httpError))).toMatch(/público/)
+    expect(describeError(new Error('403 "method: GET url: ..."'))).toMatch(/público/)
+  })
+
+  it('falls back when the error message is empty', () => {
+    expect(describeError(new Error(''))).toBe('No se pudo comprobar si hay actualizaciones')
   })
 })
