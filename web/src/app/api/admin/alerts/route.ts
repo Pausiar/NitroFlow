@@ -33,7 +33,7 @@ export async function GET() {
   const supabase = createServiceClient();
   const { data, error } = await supabase
     .from("admin_alerts")
-    .select("id, title, message, created_at")
+    .select("id, ticket_id, title, message, resolved, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {

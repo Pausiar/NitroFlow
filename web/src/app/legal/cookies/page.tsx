@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { LegalDocument, LegalList, LegalSection } from "@/components/LegalDocument";
+import { LegalDocument, LegalLink, LegalList, LegalSection } from "@/components/LegalDocument";
+import { CookiePreferencesButton } from "@/components/CookieConsent";
+import { Badge } from "@/components/ui/Badge";
+import { buttonClass } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { legalConfig } from "@/lib/legal";
 
 export const metadata: Metadata = {
@@ -23,13 +26,6 @@ const cookies = [
     purpose: "Completar el inicio de sesión seguro con Google (PKCE).",
     duration: "Minutos (se elimina al finalizar)",
     type: "Técnica necesaria"
-  },
-  {
-    name: "__stripe_mid / __stripe_sid / private_machine_identifier",
-    provider: "Stripe",
-    purpose: "Procesar el pago y prevenir fraude en la pasarela de Stripe.",
-    duration: "30 minutos – 1 año",
-    type: "Técnica necesaria de terceros"
   },
   {
     name: "nitroflow-cookie-consent",
@@ -57,33 +53,44 @@ export default function CookiesPage() {
       <LegalSection title="2. Cookies que utilizamos">
         <p>
           Actualmente NitroFlow solo utiliza cookies y almacenamiento técnico necesarios para
-          iniciar sesión, mantener la sesión y procesar pagos. <strong className="text-white">No
+          iniciar sesión y mantener la sesión. NitroFlow es gratuito y no se venden suscripciones,
+          por lo que no se procesan nuevos pagos. <strong className="font-semibold text-text">No
           utilizamos cookies de analítica, publicidad ni seguimiento</strong>.
         </p>
-        <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--color-border)]">
-          <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-            <thead className="bg-[var(--color-surface-2)] text-[var(--color-text)]">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Nombre</th>
-                <th className="px-4 py-3 font-semibold">Proveedor</th>
-                <th className="px-4 py-3 font-semibold">Finalidad</th>
-                <th className="px-4 py-3 font-semibold">Duración</th>
-                <th className="px-4 py-3 font-semibold">Tipo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cookies.map((cookie) => (
-                <tr key={cookie.name} className="border-t border-[var(--color-border)] align-top">
-                  <td className="px-4 py-3 font-mono text-[11px] text-white">{cookie.name}</td>
-                  <td className="px-4 py-3">{cookie.provider}</td>
-                  <td className="px-4 py-3">{cookie.purpose}</td>
-                  <td className="px-4 py-3">{cookie.duration}</td>
-                  <td className="px-4 py-3">{cookie.type}</td>
+        <Card flush className="mt-4 overflow-hidden">
+          <div className="overflow-x-auto [scrollbar-width:thin]">
+            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+              <caption className="sr-only">
+                Cookies y almacenamiento local que utiliza NitroFlow
+              </caption>
+              <thead className="bg-surface-2 text-text">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-semibold">Nombre</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Proveedor</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Finalidad</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Duración</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Tipo</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {cookies.map((cookie) => (
+                  <tr
+                    key={cookie.name}
+                    className="align-top transition-colors duration-150 hover:bg-surface-2/40"
+                  >
+                    <td className="px-4 py-3 font-mono text-[11px] text-text">{cookie.name}</td>
+                    <td className="px-4 py-3 text-text-muted">{cookie.provider}</td>
+                    <td className="px-4 py-3 text-text-muted">{cookie.purpose}</td>
+                    <td className="px-4 py-3 text-text-muted">{cookie.duration}</td>
+                    <td className="px-4 py-3">
+                      <Badge tone="success">{cookie.type}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       </LegalSection>
 
       <LegalSection title="3. Base legal y consentimiento">
@@ -110,17 +117,19 @@ export default function CookiesPage() {
           ]}
         />
         <p>
-          Si bloqueas las cookies técnicas, es posible que no puedas iniciar sesión ni completar
-          un pago.
+          Si bloqueas las cookies técnicas, es posible que no puedas iniciar sesión.
         </p>
+        <div className="pt-1">
+          <CookiePreferencesButton className={buttonClass("secondary", "sm")} />
+        </div>
       </LegalSection>
 
       <LegalSection title="5. Más información">
         <p>
           Puedes consultar cómo tratamos tus datos en la{" "}
-          <Link className="text-[var(--color-info)] hover:underline" href="/legal/privacidad">
+          <LegalLink href="/legal/privacidad">
             Política de privacidad
-          </Link>
+          </LegalLink>
           . Para cualquier duda, escribe a {legalConfig.email}.
         </p>
       </LegalSection>

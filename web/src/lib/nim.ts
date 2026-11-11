@@ -73,7 +73,7 @@ export const analyzeTicketWithNim = async (input: {
 
       const content =
         completion.choices[0]?.message?.content?.trim() ||
-        "No se pudo generar una respuesta automatica.";
+        "No se pudo generar una respuesta automática.";
 
       return {
         userResponse: content,

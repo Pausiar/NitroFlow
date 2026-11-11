@@ -64,12 +64,11 @@ const isRateLimited = (request: Request) => {
 const isVerifiedEmail = (tokenInfo: TokenInfo) =>
   tokenInfo.email_verified === true || tokenInfo.email_verified === "true";
 
-const isExpectedAudience = (tokenInfo: TokenInfo) => {
-  if (!env.googleClientId) {
-    return true;
-  }
-  return tokenInfo.aud === env.googleClientId;
-};
+// Fail closed: without a configured audience any Google id_token from any other
+// app would be accepted, so a token phished through a malicious OAuth client
+// could claim this account's plan. Requires GOOGLE_CLIENT_ID in the environment.
+const isExpectedAudience = (tokenInfo: TokenInfo) =>
+  Boolean(env.googleClientId) && tokenInfo.aud === env.googleClientId;
 
 export async function POST(request: Request) {
   if (isRateLimited(request)) {

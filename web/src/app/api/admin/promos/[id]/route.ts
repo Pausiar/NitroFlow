@@ -48,7 +48,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .eq("id", id);
 
   if (error) {
-    return NextResponse.json({ error: "No se pudo actualizar el codigo" }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo actualizar el código" }, { status: 503 });
   }
 
   return NextResponse.json({ ok: true });
@@ -64,7 +64,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const { error } = await supabase.from("promo_codes").delete().eq("id", id);
 
   if (error) {
-    return NextResponse.json({ error: "No se pudo eliminar el codigo" }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo eliminar el código" }, { status: 503 });
   }
 
   return NextResponse.json({ ok: true });

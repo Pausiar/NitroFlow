@@ -1,35 +1,33 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { LegalDocument, LegalList, LegalSection } from "@/components/LegalDocument";
+import { LegalDocument, LegalLink, LegalList, LegalSection } from "@/components/LegalDocument";
 import { legalConfig } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Términos de uso — NitroFlow",
   description:
-    "Condiciones de contratación del plan Pro, renovación, cancelación, derecho de desistimiento y licencia de uso de NitroFlow."
+    "Condiciones de uso gratuito de NitroFlow, cancelación, derecho de desistimiento sobre compras anteriores y licencia de uso."
 };
 
 export default function TerminosPage() {
   return (
     <LegalDocument
       title="Términos de uso"
-      description="Condiciones que regulan el uso del sitio web, de la cuenta y de la aplicación NitroFlow, incluida la contratación del plan Pro."
+      description="Condiciones que regulan el uso del sitio web, de la cuenta y de la aplicación NitroFlow, que se ofrece de forma gratuita y sin suscripciones de pago."
     >
       <LegalSection title="1. Aceptación y capacidad">
         <p>
-          Al crear una cuenta, contratar el plan Pro o utilizar NitroFlow aceptas estos
-          Términos, el{" "}
-          <Link className="text-[var(--color-info)] hover:underline" href="/legal/aviso-legal">
+          Al crear una cuenta o utilizar NitroFlow aceptas estos Términos, el{" "}
+          <LegalLink href="/legal/aviso-legal">
             Aviso legal
-          </Link>{" "}
+          </LegalLink>{" "}
           y la{" "}
-          <Link className="text-[var(--color-info)] hover:underline" href="/legal/privacidad">
+          <LegalLink href="/legal/privacidad">
             Política de privacidad
-          </Link>
+          </LegalLink>
           . Si no estás de acuerdo, no utilices el servicio.
         </p>
         <p>
-          Debes ser mayor de 18 años para contratar el plan Pro. Entre 14 y 18 años necesitas la
+          Debes ser mayor de 18 años para usar NitroFlow. Entre 14 y 18 años necesitas la
           autorización de tu padre, madre o tutor legal.
         </p>
       </LegalSection>
@@ -39,8 +37,7 @@ export default function TerminosPage() {
           NitroFlow es una aplicación de escritorio para Windows 10/11 que ofrece limpieza de
           archivos temporales, gestión de procesos y servicios, optimización del registro,
           gestión de programas de inicio, perfiles de rendimiento y un asistente de IA. El sitio
-          web permite crear una cuenta, contratar el plan Pro, obtener el token de licencia y
-          abrir tickets de soporte.
+          web permite crear una cuenta, obtener el token de licencia y abrir tickets de soporte.
         </p>
         <p>
           Las funciones de optimización modifican ajustes del sistema. Los resultados dependen
@@ -60,56 +57,57 @@ export default function TerminosPage() {
         />
       </LegalSection>
 
-      <LegalSection title="4. Planes, precio y facturación">
+      <LegalSection title="4. Gratuidad y facturación">
         <p>
-          El plan Free es gratuito. El plan Pro tiene el precio que se muestra en la página de
-          precios y en la pasarela de pago de Stripe en el momento de la contratación (actualmente
-          9,99 USD al mes). Los impuestos aplicables se calculan y muestran antes de confirmar el
-          pago.
+          NitroFlow es gratuito. No se vende ningún plan ni suscripción y no se realiza ningún
+          cargo por usar el sitio web o la aplicación de escritorio.
         </p>
         <p>
-          El plan Pro es una suscripción de renovación automática mensual. Se cobrará el importe
-          vigente al inicio de cada periodo en el método de pago indicado, salvo que canceles
-          antes de la renovación. Si el pago falla, podremos suspender las funciones Pro hasta
-          que se regularice.
+          No hay renovaciones automáticas ni cobros periódicos. Si contrataste una suscripción de
+          pago en el pasado, puedes cancelar su renovación conforme a la sección 5.
         </p>
         <p>
-          Podemos cambiar el precio en el futuro; te avisaremos con antelación razonable y podrás
-          cancelar antes de que se aplique. Los precios se muestran en dólares estadounidenses;
-          tu entidad bancaria puede aplicar comisiones de cambio de divisa.
+          En las compras anteriores los precios se mostraron en dólares estadounidenses y los
+          impuestos aplicables se calculaban antes de confirmar el pago; tu entidad bancaria pudo
+          aplicar comisiones de cambio de divisa. Los datos de facturación de esas compras se
+          conservan según los plazos de la Política de privacidad.
         </p>
       </LegalSection>
 
       <LegalSection title="5. Cancelación">
         <p>
-          Puedes cancelar la renovación en cualquier momento abriendo un ticket de soporte desde
-          tu panel o escribiendo a {legalConfig.email}. Tramitaremos la cancelación y te lo
-          confirmaremos por correo. La cancelación detiene las renovaciones futuras y mantienes
-          el acceso Pro hasta el final del periodo ya pagado. No se realizan reembolsos
-          prorrateados por periodos parciales, salvo que la ley lo exija.
+          Al ser NitroFlow gratuito no hay renovaciones que cancelar. Si contrataste una
+          suscripción de pago en el pasado, puedes cancelar su renovación en cualquier momento
+          abriendo un ticket de soporte desde tu panel o escribiendo a {legalConfig.email}.
+          Tramitaremos la cancelación y te lo confirmaremos por correo. La cancelación detiene las
+          renovaciones futuras y mantienes el acceso Pro hasta el final del periodo ya pagado. No
+          se realizan reembolsos prorrateados por periodos parciales, salvo que la ley lo exija.
         </p>
       </LegalSection>
 
       <LegalSection title="6. Derecho de desistimiento">
         <p>
-          Si contratas como consumidor, dispones de 14 días naturales desde la contratación para
-          desistir sin justificación. No obstante, al contratar el plan Pro solicitas el acceso
-          inmediato a contenido y servicios digitales y aceptas que el servicio comience de
-          inmediato; en consecuencia, reconoces que pierdes el derecho de desistimiento una vez
-          iniciado el servicio, conforme al artículo 103.m del Texto Refundido de la Ley General
-          para la Defensa de los Consumidores y Usuarios.
+          NitroFlow es gratuito y no se realizan nuevas contrataciones, por lo que este apartado
+          se aplica a las compras efectuadas con anterioridad. Si contrataste como consumidor,
+          dispones de 14 días naturales desde la contratación para desistir sin justificación. No
+          obstante, al contratar el plan Pro solicitaste el acceso inmediato a contenido y
+          servicios digitales y aceptaste que el servicio comenzara de inmediato; en consecuencia,
+          reconociste que perdías el derecho de desistimiento una vez iniciado el servicio,
+          conforme al artículo 103.m del Texto Refundido de la Ley General para la Defensa de los
+          Consumidores y Usuarios.
         </p>
         <p>
-          Si no has accedido al servicio y deseas desistir, escribe a {legalConfig.email} en el
-          plazo indicado. Te devolveremos el importe por el mismo medio de pago utilizado.
+          Si no accediste al servicio y deseas desistir de una compra anterior, escribe a{" "}
+          {legalConfig.email} en el plazo indicado. Te devolveremos el importe por el mismo medio
+          de pago utilizado.
         </p>
       </LegalSection>
 
       <LegalSection title="7. Licencia de uso">
         <p>
           Te concedemos una licencia personal, limitada, no exclusiva, no sublicenciable e
-          intransferible para instalar y usar NitroFlow en los equipos que uses habitualmente,
-          mientras tu suscripción esté activa o el plan Free lo permita.
+          intransferible para instalar y usar NitroFlow de forma gratuita en los equipos que uses
+          habitualmente.
         </p>
         <p>No está permitido:</p>
         <LegalList
@@ -176,13 +174,13 @@ export default function TerminosPage() {
       <LegalSection title="13. Contacto">
         <p>
           Para cualquier duda sobre estos Términos, escribe a{" "}
-          <a className="text-[var(--color-info)] hover:underline" href={`mailto:${legalConfig.email}`}>
+          <LegalLink href={`mailto:${legalConfig.email}`}>
             {legalConfig.email}
-          </a>{" "}
+          </LegalLink>{" "}
           o abre un{" "}
-          <Link className="text-[var(--color-info)] hover:underline" href="/support">
+          <LegalLink href="/support">
             ticket de soporte
-          </Link>
+          </LegalLink>
           .
         </p>
       </LegalSection>

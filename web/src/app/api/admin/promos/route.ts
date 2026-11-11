@@ -45,7 +45,7 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: "No se pudieron cargar los codigos" }, { status: 503 });
+    return NextResponse.json({ error: "No se pudieron cargar los códigos" }, { status: 503 });
   }
 
   return NextResponse.json({ promos: data || [] });
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return NextResponse.json({ error: "No se pudo crear el codigo" }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo crear el código" }, { status: 503 });
   }
 
   return NextResponse.json({ ok: true });

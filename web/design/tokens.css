@@ -1,0 +1,62 @@
+/**
+ * Single source of truth for the NitroFlow visual identity (desktop + web).
+ * Colors are RGB channel triplets, not hex, so Tailwind's `/opacity` modifiers
+ * keep working in both themes: rgb(var(--nf-accent) / 0.2).
+ *
+ * This lives under web/ because Vercel deploys with root directory = web, and
+ * Turbopack refuses CSS imports from outside that root. The desktop renderer
+ * imports it from here (../../../../web/design/tokens.css).
+ */
+
+:root {
+  color-scheme: light;
+
+  --nf-bg: 247 246 242;
+  --nf-surface: 255 255 255;
+  --nf-surface-2: 240 240 236;
+  --nf-text: 32 42 53;
+  --nf-text-muted: 114 124 135;
+  --nf-border: 228 229 226;
+
+  --nf-accent: 50 103 168;
+  --nf-accent-hover: 36 70 111;
+  --nf-accent-soft: 220 233 247;
+  --nf-on-accent: 255 255 255;
+
+  --nf-success: 46 125 82;
+  --nf-warning: 138 95 16;
+  --nf-error: 180 52 42;
+
+  --nf-shadow: 0 1px 2px rgb(32 42 53 / 0.06), 0 8px 24px rgb(32 42 53 / 0.06);
+  --nf-shadow-lg: 0 2px 6px rgb(32 42 53 / 0.08), 0 16px 40px rgb(32 42 53 / 0.1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --nf-bg: 21 26 32;
+  --nf-surface: 28 35 44;
+  --nf-surface-2: 36 45 56;
+  --nf-text: 240 243 246;
+  --nf-text-muted: 161 172 185;
+  --nf-border: 49 60 73;
+
+  --nf-accent: 120 169 223;
+  --nf-accent-hover: 184 211 243;
+  --nf-accent-soft: 41 77 119;
+  --nf-on-accent: 21 26 32;
+
+  --nf-success: 121 199 154;
+  --nf-warning: 227 183 120;
+  --nf-error: 240 137 125;
+
+  --nf-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
+  --nf-shadow-lg: 0 2px 6px rgb(0 0 0 / 0.45), 0 16px 40px rgb(0 0 0 / 0.4);
+}
+
+:root {
+  --nf-font-sans: 'Inter Variable', Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui,
+    -apple-system, sans-serif;
+  --nf-radius: 8px;
+  --nf-radius-lg: 12px;
+}

@@ -1,19 +1,35 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
-  CreditCard,
+  ArrowUpRight,
+  Bot,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  CircleDot,
+  Clock,
+  Cpu,
+  Database,
+  Gauge,
+  HelpCircle,
+  Inbox,
   KeyRound,
-  LayoutDashboard,
   LifeBuoy,
+  LogOut,
+  MessageSquare,
+  MonitorSmartphone,
+  Rocket,
   ShieldCheck,
-  Sparkles
+  Trash2
 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { createClient as createServerSupabase } from "@/lib/supabase-server";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { BuyProButton } from "@/components/BuyProButton";
-import { createDesktopToken } from "@/lib/desktop-token";
+import { Badge } from "@/components/ui/Badge";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { Profile } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -25,229 +41,457 @@ type RecentTicket = {
   created_at: string;
 };
 
+const ticketStatus: Record<
+  RecentTicket["status"],
+  { label: string; tone: "accent" | "success" | "neutral" }
+> = {
+  open: { label: "Abierto", tone: "accent" },
+  answered: { label: "Respondido", tone: "success" },
+  closed: { label: "Cerrado", tone: "neutral" }
+};
+
+const desktopTools = [
+  {
+    icon: Trash2,
+    name: "Limpieza profunda",
+    detail: "Temporales, cache, miniaturas y restos de Windows Update."
+  },
+  {
+    icon: Cpu,
+    name: "Gestor de procesos",
+    detail: "CPU y RAM en vivo; los procesos del sistema quedan protegidos."
+  },
+  {
+    icon: Database,
+    name: "Optimizador de registro",
+    detail: "Entradas huérfanas con copia .reg automática antes de tocar nada."
+  },
+  {
+    icon: Rocket,
+    name: "Gestor de inicio",
+    detail: "HKCU, HKLM y carpeta Startup con impacto Alto/Medio/Bajo."
+  },
+  {
+    icon: Gauge,
+    name: "Panel de rendimiento",
+    detail: "CPU, RAM, disco y red con historial para ver cuellos de botella."
+  },
+  {
+    icon: Bot,
+    name: "Asistente con IA",
+    detail: "Responde con el contexto de tu equipo y nunca actua sin confirmacion."
+  }
+];
+
+const dateFormatter = new Intl.DateTimeFormat("es-ES", {
+  day: "numeric",
+  month: "short",
+  year: "numeric"
+});
+
+const formatDate = (value?: string | null) => {
+  if (!value) return "Sin datos";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Sin datos" : dateFormatter.format(date);
+};
+
+const rowFocus =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
+
+async function signOutAction() {
+  "use server";
+  const supabase = await createServerSupabase();
+  await supabase.auth.signOut();
+  redirect("/");
+}
+
 export default async function DashboardPage() {
   let user: User | null = null;
-  let profile: Pick<Profile, "plan" | "role" | "full_name"> | null = null;
+  let profile: Pick<Profile, "role"> | null = null;
   let recentTickets: RecentTicket[] = [];
+  let loadFailed = false;
 
   try {
     const supabase = await createServerSupabase();
     const { data } = await supabase.auth.getUser();
     user = data.user;
-    if (!user) redirect("/auth/login?next=/dashboard");
 
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-    profile = prof;
+    if (user) {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+      profile = prof;
 
-    const { data: tix } = await supabase
-      .from("tickets")
-      .select("id, subject, status, created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(5);
-    recentTickets = tix ?? [];
+      const { data: tix } = await supabase
+        .from("tickets")
+        .select("id, subject, status, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      recentTickets = tix ?? [];
+    }
   } catch {
+    // Solo fallos de configuracion/red. El redirect de sesion se resuelve fuera del
+    // try: dentro, Next lo tragaba como un error y mostraba "Configuracion pendiente".
+    loadFailed = true;
+  }
+
+  if (loadFailed) {
     return (
       <>
         <SiteHeader />
-        <main className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
-            <h1 className="text-xl font-bold text-white">Configuracion pendiente</h1>
-            <p className="mt-2 text-sm text-[var(--color-text-muted)]">
+        <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+          <Card>
+            <h1 className="text-lg font-semibold tracking-tight text-text">
+              Configuración pendiente
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-text-muted">
               Falta configurar Supabase. Ajusta las variables de entorno y vuelve a esta
-              pagina.
+              página.
             </p>
-          </div>
+            <div className="mt-4">
+              <Link href="/auth/login" className={buttonClass("secondary", "sm")}>
+                Volver al inicio de sesión
+              </Link>
+            </div>
+          </Card>
         </main>
         <SiteFooter />
       </>
     );
   }
 
-  const isPro = profile?.plan === "pro";
+  if (!user) redirect("/auth/login?next=/dashboard");
+
   const isAdmin = profile?.role === "admin";
-  const desktopToken = user.email
-    ? createDesktopToken({ email: user.email, plan: profile?.plan ?? "free" })
-    : "";
   const name =
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
     user.email?.split("@")[0] ||
     "usuario";
   const avatar = user.user_metadata?.avatar_url;
+  const email = user.email ?? null;
+  const rawProvider = user.app_metadata?.provider;
+  const provider =
+    typeof rawProvider === "string" && rawProvider.length > 0 ? rawProvider : "google";
+  const providerLabel =
+    provider === "google"
+      ? "Google"
+      : `${provider.charAt(0).toUpperCase()}${provider.slice(1)}`;
+  const openCount = recentTickets.filter((ticket) => ticket.status === "open").length;
+  const answeredCount = recentTickets.filter((ticket) => ticket.status === "answered").length;
+
+  const metrics = [
+    {
+      icon: MessageSquare,
+      label: "Tickets recientes",
+      value: String(recentTickets.length),
+      hint: "Consultas enviadas"
+    },
+    {
+      icon: CircleDot,
+      label: "Abiertos",
+      value: String(openCount),
+      hint: "Pendientes de respuesta"
+    },
+    {
+      icon: CheckCircle2,
+      label: "Respondidos",
+      value: String(answeredCount),
+      hint: "Con respuesta recibida"
+    },
+    {
+      icon: ShieldCheck,
+      label: "Acceso",
+      value: "Completo",
+      hint: "Sin planes ni pagos"
+    }
+  ];
+
+  const shortcuts = [
+    {
+      href: "/support",
+      icon: LifeBuoy,
+      label: "Abrir soporte",
+      detail: "Tickets y respuestas de NitroBot"
+    },
+    {
+      href: "/support",
+      icon: MonitorSmartphone,
+      label: "Conseguir NitroFlow Desktop",
+      detail: "Pide el instalador para Windows 10/11"
+    },
+    {
+      href: "/#faq",
+      icon: HelpCircle,
+      label: "Preguntas frecuentes",
+      detail: "Registro, seguridad y asistente IA"
+    },
+    ...(isAdmin
+      ? [
+          {
+            href: "/admin",
+            icon: ShieldCheck,
+            label: "Panel de administración",
+            detail: "Tickets, alertas y equipo"
+          }
+        ]
+      : [])
+  ];
 
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3.5">
             {avatar ? (
               <img
                 src={avatar}
-                alt={name}
-                className="h-12 w-12 rounded-full border border-[var(--color-border)]"
+                alt=""
+                className="h-11 w-11 shrink-0 rounded-full border border-border object-cover"
               />
             ) : (
-              <div className="grid h-12 w-12 place-items-center rounded-full bg-[var(--color-card)] text-white">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-surface-2 text-sm font-semibold text-text">
                 {name[0]?.toUpperCase()}
-              </div>
+              </span>
             )}
-            <div>
-              <p className="text-xs uppercase tracking-wide text-[var(--color-text-dim)]">
-                Bienvenido
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
+                Panel de cuenta
               </p>
-              <h1 className="text-2xl font-bold text-white">{name}</h1>
+              <h1 className="truncate text-xl font-semibold tracking-tight text-text">{name}</h1>
+              <p className="truncate text-sm text-text-muted" title={email ?? undefined}>
+                {email ?? `Sesión iniciada con ${providerLabel}`}
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
-                isPro
-                  ? "bg-[var(--color-accent-soft)] text-[var(--color-info)]"
-                  : "border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-muted)]"
-              }`}
-            >
-              <Sparkles size={12} />
-              Plan {isPro ? "Pro" : "Free"}
-            </span>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {isAdmin ? (
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warning)]/15 px-3 py-1 text-xs font-semibold text-[var(--color-warning)]"
-              >
-                <ShieldCheck size={12} />
-                Admin
+              <Link href="/admin" className={buttonClass("secondary", "sm")}>
+                <ShieldCheck size={14} aria-hidden="true" />
+                Administración
               </Link>
             ) : null}
+            <Link href="/support" className={buttonClass("primary", "sm")}>
+              <LifeBuoy size={14} aria-hidden="true" />
+              Abrir soporte
+            </Link>
           </div>
         </div>
 
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 lg:col-span-2">
-            <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-              <CreditCard size={16} />
-              Tu plan
-            </div>
-            <h2 className="mt-2 text-2xl font-bold text-white">
-              {isPro ? "Plan Pro activo" : "Plan Free"}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              {isPro
-                ? "Tienes acceso completo: limpieza profunda, asistente con IA online y licencia para la app de escritorio."
-                : "Estas usando el plan gratuito. Pasa a Pro para desbloquear todas las herramientas y la licencia para la app."}
-            </p>
-            {!isPro ? (
-              <div className="mt-5 max-w-xs">
-                <BuyProButton />
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {metrics.map(({ icon: Icon, label, value, hint }) => (
+            <Card flush className="p-4" key={label}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
+                  {label}
+                </p>
+                <Icon size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
               </div>
-            ) : (
-              <Link
-                href="/support"
-                className="mt-5 inline-flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm text-white hover:border-[var(--color-border-strong)]"
-              >
-                <LifeBuoy size={14} />
-                Tengo un problema con mi facturacion
-              </Link>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
-            <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-              <KeyRound size={16} />
-              Licencia para la app
-            </div>
-            <h2 className="mt-2 text-lg font-bold text-white">
-              {isPro ? "Pro activa" : "Free activa"}
-            </h2>
-            <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-              Copia este token en NitroFlow Desktop para iniciar sesion con{" "}
-              <span className="text-white">{user.email}</span>.
-            </p>
-            <textarea
-              readOnly
-              value={desktopToken}
-              className="mt-3 h-24 w-full resize-none rounded-lg border border-[var(--color-border)] bg-black/30 p-3 font-mono text-xs text-white"
-            />
-            <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-              Caduca en 30 dias. Si cambias de plan, vuelve a copiar un token nuevo.
-            </p>
-          </div>
+              <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-text">
+                {value}
+              </p>
+              <p className="mt-0.5 text-xs text-text-muted">{hint}</p>
+            </Card>
+          ))}
         </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 lg:col-span-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-                <LifeBuoy size={16} />
-                Tickets recientes
-              </div>
-              <Link
-                href="/support"
-                className="text-xs text-[var(--color-info)] hover:underline"
-              >
-                Ver todos
-              </Link>
-            </div>
-            <div className="mt-4 divide-y divide-[var(--color-border)]">
-              {recentTickets.length === 0 ? (
-                <div className="py-8 text-center text-sm text-[var(--color-text-muted)]">
-                  Aun no tienes tickets.{" "}
-                  <Link href="/support" className="text-[var(--color-info)] hover:underline">
-                    Crea uno
-                  </Link>
-                </div>
-              ) : (
-                recentTickets.map((t) => (
-                  <Link
-                    key={t.id}
-                    href="/support"
-                    className="flex items-center justify-between py-3 text-sm text-white hover:text-[var(--color-info)]"
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <section aria-labelledby="tickets-title">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2
+                    id="tickets-title"
+                    className="flex items-center gap-2 text-sm font-semibold text-text"
                   >
-                    <span className="truncate">{t.subject}</span>
-                    <span
-                      className={`ml-3 rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide ${
-                        t.status === "open"
-                          ? "bg-[var(--color-info)]/15 text-[var(--color-info)]"
-                          : t.status === "answered"
-                          ? "bg-[var(--color-success)]/15 text-[var(--color-success)]"
-                          : "bg-[var(--color-text-dim)]/15 text-[var(--color-text-muted)]"
-                      }`}
-                    >
-                      {t.status}
+                    <LifeBuoy size={15} className="text-accent" aria-hidden="true" />
+                    Tickets recientes
+                  </h2>
+                  <p className="mt-0.5 text-xs text-text-muted">
+                    Los 5 más recientes de tu cuenta.
+                  </p>
+                </div>
+                <Link href="/support" className={buttonClass("ghost", "sm")}>
+                  Ver todos
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="mt-3">
+                {recentTickets.length === 0 ? (
+                  <EmptyState
+                    icon={Inbox}
+                    title="Aún no tienes tickets"
+                    description="Abre tu primera consulta y NitroBot te respondera en segundos. Los casos complejos los revisa una persona."
+                    action={
+                      <Link href="/support" className={buttonClass("primary", "sm")}>
+                        <MessageSquare size={14} aria-hidden="true" />
+                        Crear ticket
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <Card flush className="overflow-hidden">
+                    <ul className="divide-y divide-border">
+                      {recentTickets.map((ticket) => {
+                        const status = ticketStatus[ticket.status] ?? ticketStatus.closed;
+                        return (
+                          <li key={ticket.id}>
+                            <Link
+                              href="/support"
+                              className={`flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-surface-2 ${rowFocus}`}
+                            >
+                              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-fluent bg-accent/10 text-accent">
+                                <MessageSquare size={15} aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium text-text">
+                                  {ticket.subject}
+                                </span>
+                                <span className="mt-0.5 block text-xs text-text-muted">
+                                  {formatDate(ticket.created_at)}
+                                </span>
+                              </span>
+                              <Badge tone={status.tone}>{status.label}</Badge>
+                              <ChevronRight
+                                size={16}
+                                className="shrink-0 text-text-muted"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Card>
+                )}
+              </div>
+            </section>
+
+            <Card>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-text">
+                <ShieldCheck size={15} className="text-success" aria-hidden="true" />
+                Todas las funciones incluidas
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-text-muted">
+                NitroFlow es gratis: limpieza profunda, optimizador de registro, gestor de
+                inicio, panel de rendimiento y asistente con IA, sin planes ni pagos.
+              </p>
+              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                {desktopTools.map(({ icon: Icon, name: toolName, detail }) => (
+                  <li
+                    key={toolName}
+                    className="flex items-start gap-2.5 rounded-fluent border border-border bg-surface-2 p-3"
+                  >
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-fluent bg-accent/10 text-accent">
+                      <Icon size={14} aria-hidden="true" />
                     </span>
-                  </Link>
-                ))
-              )}
-            </div>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-text">{toolName}</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-text-muted">
+                        {detail}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+                <Link href="/support" className={buttonClass("secondary", "sm")}>
+                  <LifeBuoy size={14} aria-hidden="true" />
+                  Necesito ayuda
+                </Link>
+                <Link href="/#features" className={buttonClass("ghost", "sm")}>
+                  Ver caracteristicas
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </Link>
+              </div>
+            </Card>
           </div>
 
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
-            <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-              <LayoutDashboard size={16} />
-              Atajos
-            </div>
-            <div className="mt-4 flex flex-col gap-2">
-              <Link
-                href="/support"
-                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-white hover:border-[var(--color-border-strong)]"
-              >
-                Abrir soporte
-              </Link>
-              <Link
-                href="/#pricing"
-                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-white hover:border-[var(--color-border-strong)]"
-              >
-                Ver planes
-              </Link>
-              <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-muted)]">
-                Descarga disponible desde tu panel Pro
-              </span>
-            </div>
+          <div className="space-y-4">
+            <Card>
+              <h2 className="text-sm font-semibold text-text">Cuenta</h2>
+              <dl className="mt-3 space-y-2.5 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="flex items-center gap-2 text-text-muted">
+                    <KeyRound size={14} aria-hidden="true" />
+                    Acceso
+                  </dt>
+                  <dd className="text-text">{providerLabel}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="flex items-center gap-2 text-text-muted">
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    Rol
+                  </dt>
+                  <dd>
+                    <Badge tone={isAdmin ? "warning" : "neutral"}>
+                      {isAdmin ? "Administrador" : "Usuario"}
+                    </Badge>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="flex items-center gap-2 text-text-muted">
+                    <CalendarDays size={14} aria-hidden="true" />
+                    Alta
+                  </dt>
+                  <dd className="text-text">{formatDate(user.created_at)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="flex items-center gap-2 text-text-muted">
+                    <Clock size={14} aria-hidden="true" />
+                    Último acceso
+                  </dt>
+                  <dd className="text-text">{formatDate(user.last_sign_in_at)}</dd>
+                </div>
+              </dl>
+              <form action={signOutAction} className="mt-4 border-t border-border pt-4">
+                <Button type="submit" variant="secondary" size="sm" className="w-full">
+                  <LogOut size={14} aria-hidden="true" />
+                  Cerrar sesión
+                </Button>
+              </form>
+            </Card>
+
+            <Card flush className="overflow-hidden">
+              <div className="border-b border-border p-5">
+                <h2 className="text-sm font-semibold text-text">Atajos</h2>
+                <p className="mt-0.5 text-xs text-text-muted">
+                  Lo que más se usa desde el panel.
+                </p>
+              </div>
+              <ul className="divide-y divide-border">
+                {shortcuts.map(({ href, icon: Icon, label, detail }) => (
+                  <li key={label}>
+                    <Link
+                      href={href}
+                      className={`flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-surface-2 ${rowFocus}`}
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-fluent bg-surface-2 text-text-muted">
+                        <Icon size={15} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-text">
+                          {label}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-text-muted">
+                          {detail}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        size={16}
+                        className="shrink-0 text-text-muted"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           </div>
         </div>
       </main>

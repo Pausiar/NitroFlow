@@ -55,11 +55,19 @@ export const verifyDesktopToken = (token: string): DesktopTokenPayload | null =>
   }
 
   try {
-    const payload = JSON.parse(fromBase64Url(body)) as DesktopTokenPayload;
-    if (!payload.email || !payload.plan || payload.exp < Math.floor(Date.now() / 1000)) {
+    const payload = JSON.parse(fromBase64Url(body)) as Partial<DesktopTokenPayload>;
+    // A missing or non-numeric exp must not pass: `undefined < now` is false.
+    if (
+      typeof payload.email !== "string" ||
+      !payload.email ||
+      (payload.plan !== "free" && payload.plan !== "pro") ||
+      typeof payload.exp !== "number" ||
+      !Number.isFinite(payload.exp) ||
+      payload.exp < Math.floor(Date.now() / 1000)
+    ) {
       return null;
     }
-    return payload;
+    return payload as DesktopTokenPayload;
   } catch {
     return null;
   }

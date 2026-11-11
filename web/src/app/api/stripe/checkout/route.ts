@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase-server";
+import { createServiceClient } from "@/lib/supabase-service";
 import { env } from "@/lib/env";
 import { getStripe } from "@/lib/stripe";
 import type Stripe from "stripe";
@@ -41,14 +42,16 @@ export async function POST(request: Request) {
 
   const rawPromo = parsed.data.promoCode?.trim().toUpperCase();
   if (rawPromo) {
-    const { data: promo } = await supabase
+    // promo_codes is admin-read under RLS, so the user-scoped client always
+    // returns null here and every valid code was rejected at checkout.
+    const { data: promo } = await createServiceClient()
       .from("promo_codes")
       .select("code, active, stripe_promotion_code_id")
       .eq("code", rawPromo)
       .single();
 
     if (!promo || !promo.active) {
-      return NextResponse.json({ error: "Codigo promocional invalido" }, { status: 400 });
+      return NextResponse.json({ error: "Código promocional inválido" }, { status: 400 });
     }
 
     normalizedPromoCode = promo.code;

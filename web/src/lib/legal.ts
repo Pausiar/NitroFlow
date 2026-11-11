@@ -18,7 +18,7 @@ export const legalConfig = {
   address: value(process.env.NEXT_PUBLIC_LEGAL_ADDRESS, "Domicilio pendiente de configurar"),
   email: value(process.env.NEXT_PUBLIC_LEGAL_EMAIL, "soporte@nitroflow.app"),
   registry: process.env.NEXT_PUBLIC_LEGAL_REGISTRY?.trim() || "",
-  updatedAt: "23 de octubre de 2026"
+  updatedAt: "11 de noviembre de 2026"
 } as const;
 
 export const legalLinks = [

@@ -30,6 +30,7 @@ Completa `.env.local` y configura los mismos valores en Vercel:
 - `AI_PROVIDER_API_KEY`
 - `AI_PROVIDER_MODEL` (por defecto `nvidia/nemotron-3.5-lightning-30b-a3b`; consulta los IDs vigentes con `curl https://integrate.api.nvidia.com/v1/models`)
 - `GOOGLE_CLIENT_ID`
+- `DESKTOP_AUTH_SECRET` (secreto HMAC de los tokens de escritorio; si se deja vacio, `src/lib/desktop-token.ts` reutiliza `SUPABASE_SERVICE_ROLE_KEY`, lo que mezcla una credencial de alto privilegio con la firma de tokens — define un valor propio)
 
 Identificacion legal (obligatoria antes de publicar):
 

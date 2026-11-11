@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { LegalDocument, LegalList, LegalSection } from "@/components/LegalDocument";
+import { LegalDocument, LegalLink, LegalList, LegalSection } from "@/components/LegalDocument";
 import { legalConfig } from "@/lib/legal";
 
 export const metadata: Metadata = {
@@ -19,27 +18,27 @@ export default function AvisoLegalPage() {
         <LegalList
           items={[
             <>
-              <strong className="text-white">Titular:</strong> {legalConfig.companyName}
+              <strong className="font-semibold text-text">Titular:</strong> {legalConfig.companyName}
             </>,
             <>
-              <strong className="text-white">NIF:</strong> {legalConfig.taxId}
+              <strong className="font-semibold text-text">NIF:</strong> {legalConfig.taxId}
             </>,
             <>
-              <strong className="text-white">Domicilio:</strong> {legalConfig.address}
+              <strong className="font-semibold text-text">Domicilio:</strong> {legalConfig.address}
             </>,
             legalConfig.registry ? (
               <>
-                <strong className="text-white">Datos registrales:</strong> {legalConfig.registry}
+                <strong className="font-semibold text-text">Datos registrales:</strong> {legalConfig.registry}
               </>
             ) : null,
             <>
-              <strong className="text-white">Correo de contacto:</strong>{" "}
-              <a className="text-[var(--color-info)] hover:underline" href={`mailto:${legalConfig.email}`}>
+              <strong className="font-semibold text-text">Correo de contacto:</strong>{" "}
+              <LegalLink href={`mailto:${legalConfig.email}`}>
                 {legalConfig.email}
-              </a>
+              </LegalLink>
             </>,
             <>
-              <strong className="text-white">Sitio web:</strong> {legalConfig.productName}
+              <strong className="font-semibold text-text">Sitio web:</strong> {legalConfig.productName}
             </>
           ].filter(Boolean)}
         />
@@ -53,22 +52,21 @@ export default function AvisoLegalPage() {
       <LegalSection title="2. Objeto y condiciones de uso">
         <p>
           Este sitio web tiene como finalidad informar sobre NitroFlow, permitir la creación de
-          una cuenta, la contratación del plan Pro y la gestión de licencias y tickets de
-          soporte. La aplicación de escritorio se distribuye para Windows 10 y 11 y requiere la
-          aceptación de los{" "}
-          <Link className="text-[var(--color-info)] hover:underline" href="/legal/terminos">
+          una cuenta y la gestión de licencias y tickets de soporte. La aplicación de escritorio
+          se distribuye para Windows 10 y 11 y requiere la aceptación de los{" "}
+          <LegalLink href="/legal/terminos">
             Términos de uso
-          </Link>{" "}
+          </LegalLink>{" "}
           y de la{" "}
-          <Link className="text-[var(--color-info)] hover:underline" href="/legal/privacidad">
+          <LegalLink href="/legal/privacidad">
             Política de privacidad
-          </Link>
+          </LegalLink>
           .
         </p>
         <p>
-          El acceso al sitio es gratuito, salvo el coste de la conexión a internet y el plan Pro
-          cuando se contrate. El uso del sitio atribuye la condición de usuario e implica la
-          aceptación de este aviso legal.
+          El acceso al sitio y el uso de NitroFlow son gratuitos, salvo el coste de la conexión a
+          internet; no se vende ningún plan ni suscripción. El uso del sitio atribuye la condición
+          de usuario e implica la aceptación de este aviso legal.
         </p>
       </LegalSection>
 
@@ -109,8 +107,9 @@ export default function AvisoLegalPage() {
 
       <LegalSection title="5. Enlaces">
         <p>
-          El sitio puede incluir enlaces a servicios de terceros (por ejemplo, Stripe para pagos,
-          Google para el inicio de sesión o el panel de NVIDIA para obtener una clave de IA). El
+          El sitio puede incluir enlaces a servicios de terceros (por ejemplo, Stripe para los
+          pagos de compras anteriores, Google para el inicio de sesión o el panel de NVIDIA para
+          obtener una clave de IA). El
           titular no controla esos servicios ni sus contenidos, y no asume responsabilidad por
           sus políticas o prácticas. Se recomienda leer sus condiciones y políticas de
           privacidad antes de utilizarlos.
@@ -120,9 +119,9 @@ export default function AvisoLegalPage() {
       <LegalSection title="6. Alojamiento y prestadores técnicos">
         <p>
           El sitio web se aloja en Vercel Inc. y utiliza Supabase Inc. para autenticación y base
-          de datos, Stripe Payments Europe, Ltd. para el procesamiento de pagos y NVIDIA
-          Corporation para el asistente de IA. Estos prestadores actúan como encargados del
-          tratamiento bajo las condiciones descritas en la Política de privacidad.
+          de datos, Stripe Payments Europe, Ltd. para el procesamiento de pagos de compras
+          anteriores y NVIDIA Corporation para el asistente de IA. Estos prestadores actúan como
+          encargados del tratamiento bajo las condiciones descritas en la Política de privacidad.
         </p>
       </LegalSection>
 
@@ -132,9 +131,9 @@ export default function AvisoLegalPage() {
           competencia judicial corresponde a los juzgados y tribunales del domicilio del
           consumidor. Los usuarios pueden presentar reclamaciones ante las autoridades de
           consumo competentes o solicitar información a través de{" "}
-          <a className="text-[var(--color-info)] hover:underline" href={`mailto:${legalConfig.email}`}>
+          <LegalLink href={`mailto:${legalConfig.email}`}>
             {legalConfig.email}
-          </a>
+          </LegalLink>
           .
         </p>
       </LegalSection>

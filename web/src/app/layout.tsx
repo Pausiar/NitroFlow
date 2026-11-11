@@ -1,24 +1,43 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { env } from "@/lib/env";
 import { CookieConsent } from "@/components/CookieConsent";
 
 export const metadata: Metadata = {
-  title: "NitroFlow - Optimizador inteligente para Windows",
+  title: "NitroFlow - Optimizador gratuito para Windows 10/11",
   description:
-    "Optimizador de Windows con limpieza profunda, panel de rendimiento y asistente IA. Plan Free y Pro.",
+    "Panel de rendimiento, limpieza, gestor de arranque, modo Gaming y asistente IA para Windows 10/11. Gratis, con backup y deshacer en cada cambio.",
   metadataBase: new URL(env.appUrl),
   openGraph: {
     title: "NitroFlow",
-    description: "Optimizador inteligente para Windows con asistente IA.",
-    type: "website"
+    description:
+      "Controla el rendimiento de Windows y optimiza tus juegos. Gratis, con backup y deshacer en cada cambio.",
+    type: "website",
+    images: [
+      {
+        url: "/product/dashboard-dark.png",
+        width: 1440,
+        height: 900,
+        alt: "Panel de rendimiento de NitroFlow en tiempo real"
+      }
+    ]
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NitroFlow",
+    description:
+      "Optimizador gratuito para Windows 10/11 con modo Gaming, backup y deshacer en cada cambio.",
+    images: ["/product/dashboard-dark.png"]
   }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    // Every component is still styled against the dark palette; light tokens ship
+    // for the redesign phase but must not become the default yet.
+    <html lang="es" className="dark">
       <body>
         {children}
         <CookieConsent />
@@ -27,9 +46,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           position="top-right"
           toastOptions={{
             style: {
-              background: "#232325",
-              border: "1px solid #38383a",
-              color: "#f5f5f7"
+              background: "rgb(var(--nf-surface))",
+              border: "1px solid rgb(var(--nf-border))",
+              color: "rgb(var(--nf-text))"
             }
           }}
         />

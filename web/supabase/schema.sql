@@ -20,11 +20,17 @@ create table if not exists public.profiles (
 create table if not exists public.promo_codes (
   id uuid primary key default gen_random_uuid(),
   code text unique not null,
+  discount_percent int not null default 100 check (discount_percent between 1 and 100),
+  max_uses int check (max_uses is null or max_uses > 0),
   active boolean not null default true,
   uses int not null default 0,
   stripe_promotion_code_id text,
   created_at timestamptz not null default now()
 );
+
+-- The admin API reads and writes these columns; keep older deployments in sync.
+alter table public.promo_codes add column if not exists discount_percent int not null default 100;
+alter table public.promo_codes add column if not exists max_uses int;
 
 create table if not exists public.tickets (
   id uuid primary key default gen_random_uuid(),
@@ -55,8 +61,11 @@ create table if not exists public.admin_alerts (
   ticket_id uuid references public.tickets(id) on delete set null,
   title text not null,
   message text not null,
+  resolved boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.admin_alerts add column if not exists resolved boolean not null default false;
 
 create or replace function public.increment_promo_usage(promo_code_input text)
 returns void

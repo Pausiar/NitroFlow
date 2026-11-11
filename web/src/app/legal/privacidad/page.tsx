@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { LegalDocument, LegalList, LegalSection } from "@/components/LegalDocument";
+import { LegalDocument, LegalLink, LegalList, LegalSection } from "@/components/LegalDocument";
 import { legalConfig } from "@/lib/legal";
 
 export const metadata: Metadata = {
@@ -19,19 +18,19 @@ export default function PrivacidadPage() {
         <LegalList
           items={[
             <>
-              <strong className="text-white">Responsable:</strong> {legalConfig.companyName}
+              <strong className="font-semibold text-text">Responsable:</strong> {legalConfig.companyName}
             </>,
             <>
-              <strong className="text-white">NIF:</strong> {legalConfig.taxId}
+              <strong className="font-semibold text-text">NIF:</strong> {legalConfig.taxId}
             </>,
             <>
-              <strong className="text-white">Domicilio:</strong> {legalConfig.address}
+              <strong className="font-semibold text-text">Domicilio:</strong> {legalConfig.address}
             </>,
             <>
-              <strong className="text-white">Correo para privacidad:</strong>{" "}
-              <a className="text-[var(--color-info)] hover:underline" href={`mailto:${legalConfig.email}`}>
+              <strong className="font-semibold text-text">Correo para privacidad:</strong>{" "}
+              <LegalLink href={`mailto:${legalConfig.email}`}>
                 {legalConfig.email}
-              </a>
+              </LegalLink>
             </>
           ]}
         />
@@ -41,31 +40,32 @@ export default function PrivacidadPage() {
         <LegalList
           items={[
             <>
-              <strong className="text-white">Cuenta:</strong> nombre, dirección de correo
+              <strong className="font-semibold text-text">Cuenta:</strong> nombre, dirección de correo
               electrónico, foto de perfil y proveedor de identidad cuando inicias sesión con
               Google.
             </>,
             <>
-              <strong className="text-white">Suscripción y facturación:</strong> plan contratado,
-              estado de la suscripción, identificador de cliente y de pago de Stripe, historial
-              de facturas y códigos promocionales. NitroFlow no almacena los datos completos de
-              tu tarjeta.
+              <strong className="font-semibold text-text">Compras anteriores y facturación:</strong> plan
+              contratado, estado de la suscripción, identificador de cliente y de pago de Stripe,
+              historial de facturas y códigos promocionales. NitroFlow no almacena los datos
+              completos de tu tarjeta. Al ser NitroFlow gratuito no se generan nuevos datos de
+              pago.
             </>,
             <>
-              <strong className="text-white">Soporte:</strong> asunto, mensajes, adjuntos que
+              <strong className="font-semibold text-text">Soporte:</strong> asunto, mensajes, adjuntos que
               decidas enviar y estado de los tickets.
             </>,
             <>
-              <strong className="text-white">Licencia de escritorio:</strong> token firmado de
-              activación, correo asociado y plan, para validar el acceso Pro.
+              <strong className="font-semibold text-text">Licencia de escritorio:</strong> token firmado de
+              activación, correo asociado y plan, para validar el uso de la aplicación.
             </>,
             <>
-              <strong className="text-white">Datos técnicos:</strong> dirección IP, fecha y hora
+              <strong className="font-semibold text-text">Datos técnicos:</strong> dirección IP, fecha y hora
               de las peticiones, navegador y registros de errores necesarios para la seguridad y
               el funcionamiento del servicio.
             </>,
             <>
-              <strong className="text-white">Asistente de IA:</strong> el texto de tus preguntas
+              <strong className="font-semibold text-text">Asistente de IA:</strong> el texto de tus preguntas
               y el contexto del sistema que decidas enviar. En la app de escritorio, rutas de
               usuario, nombre de equipo, IP y MAC se anonimizan antes de enviarse a NVIDIA NIM.
               La clave de NVIDIA se guarda en tu equipo, no en nuestros servidores.
@@ -82,29 +82,31 @@ export default function PrivacidadPage() {
         <LegalList
           items={[
             <>
-              <strong className="text-white">Crear y gestionar tu cuenta</strong> y prestarte el
+              <strong className="font-semibold text-text">Crear y gestionar tu cuenta</strong> y prestarte el
               servicio: ejecución de un contrato (art. 6.1.b RGPD).
             </>,
             <>
-              <strong className="text-white">Procesar pagos, renovaciones y facturas:</strong>{" "}
+              <strong className="font-semibold text-text">
+                Procesar pagos, renovaciones y facturas de compras anteriores:
+              </strong>{" "}
               ejecución del contrato y cumplimiento de obligaciones legales (art. 6.1.b y 6.1.c
-              RGPD).
+              RGPD). NitroFlow es gratuito y no se procesan nuevos pagos.
             </>,
             <>
-              <strong className="text-white">Atender tickets y reclamaciones:</strong> ejecución
+              <strong className="font-semibold text-text">Atender tickets y reclamaciones:</strong> ejecución
               del contrato e interés legítimo en ofrecer soporte (art. 6.1.b y 6.1.f RGPD).
             </>,
             <>
-              <strong className="text-white">Validar licencias y prevenir fraudes o abusos:</strong>{" "}
+              <strong className="font-semibold text-text">Validar licencias y prevenir fraudes o abusos:</strong>{" "}
               interés legítimo en proteger el servicio (art. 6.1.f RGPD).
             </>,
             <>
-              <strong className="text-white">Mejorar el asistente de IA:</strong> únicamente con
+              <strong className="font-semibold text-text">Mejorar el asistente de IA:</strong> únicamente con
               datos agregados o anonimizados; no se usa contenido identificable para entrenar
               modelos propios.
             </>,
             <>
-              <strong className="text-white">Cookies no esenciales:</strong> consentimiento (art.
+              <strong className="font-semibold text-text">Cookies no esenciales:</strong> consentimiento (art.
               6.1.a RGPD). Actualmente solo usamos cookies técnicas necesarias.
             </>
           ]}
@@ -119,23 +121,23 @@ export default function PrivacidadPage() {
         <LegalList
           items={[
             <>
-              <strong className="text-white">Supabase Inc.</strong> — autenticación, base de datos
+              <strong className="font-semibold text-text">Supabase Inc.</strong> — autenticación, base de datos
               y almacenamiento de la cuenta y los tickets.
             </>,
             <>
-              <strong className="text-white">Vercel Inc.</strong> — alojamiento del sitio web y
+              <strong className="font-semibold text-text">Vercel Inc.</strong> — alojamiento del sitio web y
               registros técnicos.
             </>,
             <>
-              <strong className="text-white">Stripe Payments Europe, Ltd.</strong> — procesamiento
-              de pagos, suscripciones y facturación.
+              <strong className="font-semibold text-text">Stripe Payments Europe, Ltd.</strong> — procesamiento
+              de pagos, suscripciones y facturación de compras anteriores.
             </>,
             <>
-              <strong className="text-white">Google LLC</strong> — inicio de sesión con Google
+              <strong className="font-semibold text-text">Google LLC</strong> — inicio de sesión con Google
               (OAuth) cuando eliges ese método.
             </>,
             <>
-              <strong className="text-white">NVIDIA Corporation</strong> — servicio NVIDIA NIM
+              <strong className="font-semibold text-text">NVIDIA Corporation</strong> — servicio NVIDIA NIM
               para generar respuestas del asistente y del soporte, cuando está configurado.
             </>
           ]}
@@ -168,9 +170,9 @@ export default function PrivacidadPage() {
           Puedes ejercer los derechos de acceso, rectificación, supresión, limitación del
           tratamiento, portabilidad y oposición, así como retirar tu consentimiento en cualquier
           momento, escribiendo a{" "}
-          <a className="text-[var(--color-info)] hover:underline" href={`mailto:${legalConfig.email}`}>
+          <LegalLink href={`mailto:${legalConfig.email}`}>
             {legalConfig.email}
-          </a>{" "}
+          </LegalLink>{" "}
           desde el correo de tu cuenta. Responderemos en el plazo máximo de un mes.
         </p>
         <p>
@@ -182,14 +184,9 @@ export default function PrivacidadPage() {
           Si consideras que no hemos atendido correctamente tu solicitud, puedes reclamar ante
           la Agencia Española de Protección de Datos (AEPD), C/ Jorge Juan 6, 28001 Madrid, o a
           través de{" "}
-          <a
-            className="text-[var(--color-info)] hover:underline"
-            href="https://www.aepd.es"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <LegalLink href="https://www.aepd.es">
             www.aepd.es
-          </a>
+          </LegalLink>
           .
         </p>
       </LegalSection>
@@ -208,17 +205,17 @@ export default function PrivacidadPage() {
         <p>
           El servicio no está dirigido a menores de 14 años. Si eres menor de 14, no debes crear
           una cuenta ni enviarnos datos personales. Entre 14 y 18 años necesitas la autorización
-          de tu padre, madre o tutor para contratar el plan Pro.
+          de tu padre, madre o tutor para usar NitroFlow.
         </p>
       </LegalSection>
 
       <LegalSection title="9. Cookies">
         <p>
-          Usamos cookies técnicas necesarias para mantener la sesión y procesar el pago. Puedes
-          consultar el detalle en la{" "}
-          <Link className="text-[var(--color-info)] hover:underline" href="/legal/cookies">
+          Usamos cookies técnicas necesarias para mantener la sesión. Puedes consultar el detalle
+          en la{" "}
+          <LegalLink href="/legal/cookies">
             Política de cookies
-          </Link>
+          </LegalLink>
           .
         </p>
       </LegalSection>

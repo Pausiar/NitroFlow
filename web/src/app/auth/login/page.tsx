@@ -1,8 +1,20 @@
 import Link from "next/link";
-import { ShieldCheck, Sparkles, AlertTriangle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  History,
+  KeyRound,
+  LifeBuoy,
+  MonitorSmartphone,
+  Settings2,
+  ShieldCheck
+} from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
+import { Card } from "@/components/ui/Card";
 import { getMissingSupabasePublicEnv } from "@/lib/public-env";
+import { legalLinks } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -19,16 +31,36 @@ const getSafeNextPath = (next?: string) => {
 
 const getAuthErrorMessage = (error?: string) => {
   if (error === "supabase_config") {
-    return "Supabase no esta configurado. Define las variables publicas antes de habilitar el login.";
+    return "Supabase no está configurado. Define las variables públicas antes de habilitar el login.";
   }
   if (error === "supabase_unavailable") {
     return "No podemos conectar con Supabase ahora mismo. Si el proyecto estaba pausado, reanudalo y vuelve a intentarlo.";
   }
   if (error === "auth") {
-    return "Google no pudo completar el inicio de sesion. Revisa las URL de redireccion autorizadas.";
+    return "Google no pudo completar el inicio de sesión. Revisa las URL de redirección autorizadas.";
   }
   return null;
 };
+
+const accountPerks = [
+  {
+    icon: LifeBuoy,
+    title: "Soporte con NitroBot",
+    detail: "Abre un ticket y recibe una primera respuesta de la IA en segundos."
+  },
+  {
+    icon: History,
+    title: "Historial siempre a mano",
+    detail: "Consulta el estado de cada ticket y las respuestas del equipo."
+  },
+  {
+    icon: MonitorSmartphone,
+    title: "La app de Windows, contigo",
+    detail: "Limpieza, registro, arranque y rendimiento bajo la misma cuenta."
+  }
+];
+
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
@@ -38,74 +70,137 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const loginDisabled = missingSupabaseEnv.length > 0;
 
   return (
-    <main className="relative grid min-h-screen place-items-center overflow-hidden px-4 py-12">
-      <div className="grid-bg absolute inset-0 opacity-50" aria-hidden />
-      <div
-        className="absolute inset-x-0 top-0 -z-10 h-[600px] opacity-60"
-        style={{
-          background:
-            "radial-gradient(ellipse at top, rgba(0,120,212,0.25), transparent 60%)"
-        }}
-        aria-hidden
-      />
-
-      <div className="relative w-full max-w-md">
+    <main className="grid min-h-screen place-items-center px-4 py-10 sm:px-6">
+      <div className="w-full max-w-4xl">
         <Link
           href="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-[var(--color-text-muted)] hover:text-white"
+          className={`mb-4 inline-flex items-center gap-1.5 rounded-fluent px-2 py-1 text-sm text-text-muted transition-colors duration-150 hover:text-text ${focusRing}`}
         >
-          {"<"} Volver
+          <ArrowLeft size={14} aria-hidden="true" />
+          Volver a NitroFlow
         </Link>
 
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-8 shadow-[var(--shadow-fluent-lg)]">
-          <div className="flex items-center justify-center">
-            <Logo size={48} />
-          </div>
-          <h1 className="mt-5 text-center text-2xl font-bold text-white">
-            Bienvenido a <span className="accent-gradient">NitroFlow</span>
-          </h1>
-          <p className="mt-2 text-center text-sm text-[var(--color-text-muted)]">
-            Inicia sesion para acceder a tu panel y a la licencia.
-          </p>
+        <Card flush className="grid overflow-hidden md:grid-cols-2">
+          <section
+            aria-labelledby="login-title"
+            className="p-6 sm:p-8 md:order-2 md:border-l md:border-border"
+          >
+            <div className="flex items-center gap-2.5">
+              <Logo size={28} />
+              <span className="text-sm font-semibold tracking-tight text-text">NitroFlow</span>
+            </div>
 
-          {authError ? (
-            <div className="mt-5 rounded-lg border border-[var(--color-warning)]/40 bg-[var(--color-warning)]/10 p-3 text-sm text-[var(--color-warning)]">
-              <div className="flex gap-2">
-                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                <p>{authError}</p>
+            <h1 id="login-title" className="mt-6 text-xl font-semibold tracking-tight text-text">
+              Inicia sesión
+            </h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
+              Entra con tu cuenta de Google para abrir tu panel, tu historial de soporte y la app
+              de escritorio.
+            </p>
+
+            {authError ? (
+              <div
+                role="alert"
+                className="mt-5 flex gap-2.5 rounded-fluent border border-warning/30 bg-warning/10 p-3"
+              >
+                <AlertTriangle
+                  size={16}
+                  className="mt-0.5 shrink-0 text-warning"
+                  aria-hidden="true"
+                />
+                <p className="text-sm leading-relaxed text-warning">{authError}</p>
               </div>
+            ) : null}
+
+            {loginDisabled ? (
+              <div className="mt-4 rounded-fluent border border-border bg-surface-2 p-3">
+                <p className="flex items-center gap-2 text-sm font-medium text-text">
+                  <Settings2 size={14} className="text-text-muted" aria-hidden="true" />
+                  Configuración pendiente
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-text-muted">
+                  Faltan variables: {missingSupabaseEnv.join(", ")}. Configúralas en Vercel o en
+                  desarrollo local para activar Google OAuth.
+                </p>
+              </div>
+            ) : null}
+
+            <div className="mt-6">
+              <GoogleLoginButton next={next} disabled={loginDisabled} />
+              {next !== "/dashboard" ? (
+                <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-text-muted">
+                  <ArrowRight size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    Al terminar volverás a{" "}
+                    <code className="break-all rounded bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-text">
+                      {next}
+                    </code>
+                  </span>
+                </p>
+              ) : null}
             </div>
-          ) : null}
 
-          {missingSupabaseEnv.length > 0 ? (
-            <div className="mt-5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs text-[var(--color-text-muted)]">
-              <p className="font-semibold text-white">Configuracion pendiente</p>
-              <p className="mt-1">
-                Faltan variables: {missingSupabaseEnv.join(", ")}. Configuralas en Vercel o en
-                desarrollo local para activar Google OAuth.
-              </p>
-            </div>
-          ) : null}
+            <ul className="mt-6 space-y-2.5 border-t border-border pt-5 text-xs leading-relaxed text-text-muted">
+              <li className="flex items-start gap-2">
+                <ShieldCheck size={14} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
+                Tu sesión se gestiona de forma segura con Supabase Auth.
+              </li>
+              <li className="flex items-start gap-2">
+                <KeyRound size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+                Solo Google. Sin contrasenas que recordar ni que filtrar.
+              </li>
+            </ul>
+          </section>
 
-          <div className="mt-8">
-            <GoogleLoginButton next={next} disabled={loginDisabled} />
-          </div>
-
-          <div className="mt-6 flex flex-col gap-2 text-xs text-[var(--color-text-dim)]">
-            <p className="flex items-center gap-1.5">
-              <ShieldCheck size={12} className="text-[var(--color-success)]" />
-              Tu sesion se gestiona de forma segura con Supabase Auth.
+          <aside className="border-t border-border bg-surface-2 p-6 sm:p-8 md:order-1 md:border-t-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">Tu cuenta</p>
+            <h2 className="mt-2.5 text-base font-semibold tracking-tight text-text">
+              Un acceso para todo NitroFlow
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
+              La web y la aplicacion de Windows comparten la misma cuenta, sin registros
+              adicionales.
             </p>
-            <p className="flex items-center gap-1.5">
-              <Sparkles size={12} className="text-[var(--color-info)]" />
-              Solo Google. Sin contrasenas.
-            </p>
-          </div>
-        </div>
 
-        <p className="mt-6 text-center text-xs text-[var(--color-text-dim)]">
+            <ul className="mt-6 space-y-4">
+              {accountPerks.map(({ icon: Icon, title, detail }) => (
+                <li key={title} className="flex gap-3">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-fluent bg-accent/10 text-accent">
+                    <Icon size={15} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-text">{title}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-text-muted">
+                      {detail}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-text-muted">
+              Todas las funciones incluidas. Sin planes, cuotas ni pagos.
+            </p>
+          </aside>
+        </Card>
+
+        <p className="mt-5 text-center text-xs text-text-muted">
           Al continuar aceptas el uso responsable del servicio.
         </p>
+        <nav
+          aria-label="Información legal"
+          className="mt-2 flex flex-wrap items-center justify-center gap-x-1 gap-y-1"
+        >
+          {legalLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`rounded px-2 py-1 text-xs text-text-muted underline-offset-2 transition-colors duration-150 hover:text-text hover:underline ${focusRing}`}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </main>
   );
