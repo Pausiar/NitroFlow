@@ -43,6 +43,8 @@ export interface NetworkMetrics {
   uploadKBs: number
   downloadKBs: number
   adapter: string
+  /** False when Windows exposes no usable interface counters, so the UI must not render zeros as live traffic. */
+  available: boolean
 }
 
 export interface TemperatureMetrics {
@@ -159,13 +161,28 @@ export interface ActionHistory {
   undo?: UndoPayload
 }
 
+/** A registry value as it was before an optimization, so undo restores it exactly. */
+export interface RegistryValueSnapshot {
+  key: string
+  name: string
+  existed: boolean
+  value: number | string | null
+  type: 'DWord' | 'String' | null
+}
+
+/** Pre-optimization state of everything the performance modes touch. */
+export interface OptimizerSnapshot {
+  powerPlan: string | null
+  values: RegistryValueSnapshot[]
+}
+
 /** Data needed to revert an action, so "Deshacer" really does something. */
 export type UndoPayload =
   | { kind: 'startup'; id: string; enabled: boolean }
   | { kind: 'service'; name: string; action: 'start' | 'stop' }
-  | { kind: 'optimizer'; mode: PerformanceMode }
+  | { kind: 'optimizer'; mode: PerformanceMode; snapshot?: OptimizerSnapshot }
   | { kind: 'proService'; name: string; startMode: string; running: boolean }
-  | { kind: 'proTweak'; key: string; name: string; existed: boolean; previous: number }
+  | { kind: 'proTweak'; key: string; name: string; existed: boolean; previous: number | string; type?: 'DWord' | 'String' }
 
 export type ActionType =
   | 'cleanup'
@@ -177,7 +194,7 @@ export type ActionType =
 
 // ─── Professional optimization ──────────────
 export type ProOptimizeCategory = 'service' | 'tweak'
-export type ProOptimizeRisk = 'safe' | 'advanced'
+export type ProOptimizeRisk = 'safe' | 'moderate' | 'advanced' | 'experimental'
 export type ProOptimizeState = 'pending' | 'applied' | 'unsupported'
 
 export interface ProOptimizeItem {
@@ -188,6 +205,9 @@ export interface ProOptimizeItem {
   /** What the user gains, e.g. "1 proceso menos". */
   impact: string
   risk: ProOptimizeRisk
+  technical: string
+  compatibility: string
+  proposedValue: string
   state: ProOptimizeState
   /** Human readable current value (start type, running state, registry value). */
   currentValue: string
@@ -375,9 +395,87 @@ export const IPC_CHANNELS = {
   // Process AI analysis
   ANALYZE_PROCESSES: 'processes:ai-analyze',
 
+  // Rust core sidecar (progressive backend migration)
+  RUST_STATUS: 'rust:status',
+  RUST_SYSTEM_INFO: 'rust:system-info',
+  RUST_MEMORY_INFO: 'rust:memory-info',
+  RUST_PURGE_STANDBY: 'rust:purge-standby',
+  RUST_NETWORK_PROBE: 'rust:network-probe',
+  RUST_DISK_BENCHMARK: 'rust:disk-benchmark',
+  RUST_STARTUP_LIST: 'rust:startup-list',
+  RUST_CLEANUP_SCAN: 'rust:cleanup-scan',
+
   // Events (main → renderer)
   METRICS_UPDATE: 'event:metrics-update',
   ACTION_COMPLETE: 'event:action-complete',
   NOTIFICATION: 'event:notification',
   UPDATE_STATUS: 'event:update-status'
 } as const
+
+// ── Rust core sidecar results ─────────────────────
+// Success resolves with the raw protocol result; a missing/failed core
+// resolves with RustUnavailable instead of throwing.
+
+export interface RustUnavailable {
+  available: false
+  error: string
+}
+
+export type RustResult<T> = T | RustUnavailable
+
+export interface RustProbeHost {
+  host: string
+  port: number
+}
+
+export interface RustSystemInfo {
+  cpu: { model: string; cores: number; threads: number; usagePercent: number }
+  memory: { totalBytes: number; usedBytes: number; availableBytes: number }
+  os: { caption: string; version: string; build: string }
+  uptimeSeconds: number
+}
+
+export interface RustMemoryInfo {
+  totalBytes: number
+  availableBytes: number
+  standbyBytes: number | null
+  modifiedBytes: number | null
+  commitBytes: number | null
+}
+
+export interface RustPurgeStandby {
+  purged: boolean
+  beforeBytes: number | null
+  afterBytes: number | null
+}
+
+export interface RustNetworkProbe {
+  host: string
+  port: number
+  dnsMs: number | null
+  connectMs: number | null
+  ok: boolean
+  error?: string
+}
+
+export interface RustDiskBenchmark {
+  readMBs: number
+  writeMBs: number
+  sizeMb: number
+  path: string
+}
+
+export interface RustStartupEntry {
+  id: string
+  name: string
+  command: string
+  location: string
+  enabled: boolean
+}
+
+export interface RustCleanupCategory {
+  id: string
+  label: string
+  bytes: number
+  paths: string[]
+}

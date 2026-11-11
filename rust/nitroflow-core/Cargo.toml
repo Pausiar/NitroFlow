@@ -1,0 +1,38 @@
+[package]
+name = "nitroflow-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "Portable Rust core for NitroFlow: JSON-lines sidecar consumed by Electron (no Tauri, no HTTP server)"
+publish = false
+
+[lib]
+name = "nitroflow_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nitroflow-core"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.61", features = [
+  "Wdk_System_SystemInformation",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_ProcessStatus",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

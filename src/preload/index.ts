@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '../shared/types'
+import type { RustProbeHost } from '../shared/types'
 
 // Expose a safe subset of electron APIs to the renderer via contextBridge
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -97,5 +98,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
     const listener = (_: Electron.IpcRendererEvent, data: unknown) => cb(data)
     ipcRenderer.on(IPC_CHANNELS.NOTIFICATION, listener)
     return () => ipcRenderer.removeListener(IPC_CHANNELS.NOTIFICATION, listener)
+  },
+
+  // Rust core sidecar (nitroflow-core): progressive backend migration.
+  rust: {
+    status: () => ipcRenderer.invoke(IPC_CHANNELS.RUST_STATUS),
+    systemInfo: () => ipcRenderer.invoke(IPC_CHANNELS.RUST_SYSTEM_INFO),
+    memoryInfo: () => ipcRenderer.invoke(IPC_CHANNELS.RUST_MEMORY_INFO),
+    purgeStandby: () => ipcRenderer.invoke(IPC_CHANNELS.RUST_PURGE_STANDBY),
+    networkProbe: (hosts: RustProbeHost[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.RUST_NETWORK_PROBE, { hosts }),
+    diskBenchmark: (sizeMb: number, path?: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.RUST_DISK_BENCHMARK, { sizeMb, path }),
+    startupList: () => ipcRenderer.invoke(IPC_CHANNELS.RUST_STARTUP_LIST),
+    cleanupScan: (path?: string) => ipcRenderer.invoke(IPC_CHANNELS.RUST_CLEANUP_SCAN, { path })
   }
 })

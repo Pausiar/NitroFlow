@@ -1,16 +1,129 @@
 import log from 'electron-log'
-import { runPowerShell } from '../utils/powershell'
-import type { PerformanceMode, OptimizerStatus } from '../../shared/types'
+import { runPowerShell, runPowerShellResult } from '../utils/powershell'
+import type {
+  PerformanceMode,
+  OptimizerStatus,
+  OptimizerSnapshot,
+  RegistryValueSnapshot
+} from '../../shared/types'
 import { SettingsService } from './settings'
 
 // GUIDs for built-in Windows power plans
 const POWER_PLAN_BALANCED = '381b4222-f694-41f0-9685-ff5bb260df2e'
 const POWER_PLAN_HIGH_PERFORMANCE = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 
-const setRegistryDword = (path: string, name: string, value: number | string) => `
+const SYSTEM_PROFILE = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile'
+const TCP_INTERFACES = 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces'
+const POWER_SCHEMES = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes'
+// Subgroup/setting GUIDs for the minimum processor state. Read from the registry
+// because `powercfg /query` labels are localized and cannot be parsed reliably.
+const SUB_PROCESSOR = '54533251-82be-4824-96c1-47b60b740d00'
+const PROCTHROTTLEMIN = '893dee8e-2bef-41e0-89c6-b55d0929964c'
+const GUID_PATTERN = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+
+const TCP_VALUE_NAMES = ['TcpAckFrequency', 'TCPNoDelay']
+
+/** Every fixed registry value the modes write. Undo may only restore these. */
+const TOUCHED_VALUES: Array<{ key: string; name: string }> = [
+  {
+    key: 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects',
+    name: 'VisualFXSetting'
+  },
+  { key: SYSTEM_PROFILE, name: 'NetworkThrottlingIndex' },
+  { key: SYSTEM_PROFILE, name: 'SystemResponsiveness' },
+  { key: `${SYSTEM_PROFILE}\\Tasks\\Games`, name: 'Priority' },
+  { key: `${SYSTEM_PROFILE}\\Tasks\\Games`, name: 'Scheduling Category' },
+  { key: `${SYSTEM_PROFILE}\\Tasks\\Games`, name: 'SFIO Priority' },
+  { key: 'HKCU:\\Software\\Microsoft\\GameBar', name: 'AllowAutoGameMode' },
+  { key: 'HKCU:\\Software\\Microsoft\\GameBar', name: 'AutoGameModeEnabled' },
+  { key: 'HKCU:\\System\\GameConfigStore', name: 'GameDVR_Enabled' },
+  { key: 'HKCU:\\System\\GameConfigStore', name: 'GameDVR_FSEBehaviorMode' }
+]
+
+const psLiteral = (value: string): string => `'${value.replace(/'/g, "''")}'`
+
+/** DWord values are interpolated unquoted, so anything non-numeric is injection. */
+const toDword = (value: unknown): number => {
+  const parsed = typeof value === 'string' ? Number(value.trim()) : value
+  if (typeof parsed !== 'number' || !Number.isFinite(parsed)) {
+    throw new Error('El valor guardado no es numérico')
+  }
+  return Math.trunc(parsed)
+}
+
+// The value is interpolated unquoted into the script, so it must stay numeric.
+const setRegistryDword = (path: string, name: string, value: number) => `
   if (-not (Test-Path '${path}')) { New-Item -Path '${path}' -Force | Out-Null }
   New-ItemProperty -Path '${path}' -Name '${name}' -Value ${value} -PropertyType DWord -Force -ErrorAction SilentlyContinue | Out-Null
 `
+
+/**
+ * Undo payloads are read back from user-editable history.json, so a snapshot is
+ * only restored when every entry points at a value the optimizer itself writes.
+ */
+const isAllowedTarget = (entry: RegistryValueSnapshot): boolean => {
+  if (typeof entry.key !== 'string' || typeof entry.name !== 'string') return false
+  if (typeof entry.existed !== 'boolean') return false
+  if (entry.type !== null && entry.type !== 'DWord' && entry.type !== 'String') return false
+  if (TOUCHED_VALUES.some((t) => t.key === entry.key && t.name === entry.name)) return true
+  if (entry.key.startsWith(`${TCP_INTERFACES}\\`) && TCP_VALUE_NAMES.includes(entry.name)) return true
+  return (
+    entry.name === 'ACValueIndex' &&
+    entry.key.startsWith(`${POWER_SCHEMES}\\`) &&
+    entry.key.endsWith(`\\${SUB_PROCESSOR}\\${PROCTHROTTLEMIN}`)
+  )
+}
+
+const captureScript = (): string => `
+  function Read-RegValue($path, $name) {
+    $existed = $false; $value = $null; $type = $null
+    $item = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
+    if ($item -and ($item.GetValueNames() -contains $name)) {
+      $existed = $true
+      $value = $item.GetValue($name)
+      $type = $item.GetValueKind($name).ToString()
+    }
+    [PSCustomObject]@{ key = $path; name = $name; existed = $existed; value = $value; type = $type }
+  }
+  $targets = @(
+${TOUCHED_VALUES.map((t) => `    @{ key = ${psLiteral(t.key)}; name = ${psLiteral(t.name)} }`).join('\n')}
+  )
+  $ifaceRoot = ${psLiteral(TCP_INTERFACES)}
+  Get-ChildItem -LiteralPath $ifaceRoot -ErrorAction SilentlyContinue | ForEach-Object {
+    $leaf = Split-Path $_.Name -Leaf
+    foreach ($n in @('TcpAckFrequency', 'TCPNoDelay')) {
+      $targets += ,@{ key = "$ifaceRoot\\$leaf"; name = $n }
+    }
+  }
+  $schemeRoot = ${psLiteral(POWER_SCHEMES)}
+  $active = (Get-ItemProperty -LiteralPath $schemeRoot -Name ActivePowerScheme -ErrorAction SilentlyContinue).ActivePowerScheme
+  if ($active) {
+    $targets += ,@{ key = "$schemeRoot\\$active\\${SUB_PROCESSOR}\\${PROCTHROTTLEMIN}"; name = 'ACValueIndex' }
+  }
+  $values = @(foreach ($t in $targets) { Read-RegValue $t.key $t.name })
+  [PSCustomObject]@{ powerPlan = $active; values = $values } | ConvertTo-Json -Depth 4 -Compress
+`
+
+const restoreScript = (snapshot: OptimizerSnapshot): string => {
+  const statements = snapshot.values.map((entry) => {
+    const key = psLiteral(entry.key)
+    const name = psLiteral(entry.name)
+    if (!entry.existed) {
+      return `Remove-ItemProperty -LiteralPath ${key} -Name ${name} -ErrorAction SilentlyContinue`
+    }
+    if (entry.type === 'DWord') {
+      return `New-ItemProperty -LiteralPath ${key} -Name ${name} -Value ${toDword(entry.value)} -PropertyType DWord -Force -ErrorAction Stop | Out-Null`
+    }
+    return `New-ItemProperty -LiteralPath ${key} -Name ${name} -Value ${psLiteral(String(entry.value))} -PropertyType String -Force -ErrorAction Stop | Out-Null`
+  })
+
+  // Restore the plan last so it picks up the processor state just written back.
+  if (snapshot.powerPlan && GUID_PATTERN.test(snapshot.powerPlan)) {
+    statements.push(`powercfg /setactive ${snapshot.powerPlan}`)
+  }
+
+  return statements.join('\n')
+}
 
 export class OptimizerService {
   private static instance: OptimizerService
@@ -30,12 +143,17 @@ export class OptimizerService {
     }
   }
 
-  async applyMode(mode: PerformanceMode): Promise<{ success: boolean; error?: string }> {
+  async applyMode(
+    mode: PerformanceMode
+  ): Promise<{ success: boolean; error?: string; snapshot?: OptimizerSnapshot }> {
     try {
       if (process.platform !== 'win32') {
         SettingsService.getInstance().save({ performanceMode: mode })
         return { success: true }
       }
+
+      // No snapshot, no change: an optimization we cannot revert must not run.
+      const snapshot = await this.captureSnapshot()
 
       switch (mode) {
         case 'balanced':
@@ -51,9 +169,54 @@ export class OptimizerService {
 
       SettingsService.getInstance().save({ performanceMode: mode })
       log.info(`OptimizerService: applied mode "${mode}"`)
-      return { success: true }
+      return { success: true, snapshot }
     } catch (err) {
       log.error('OptimizerService.applyMode error:', err)
+      return { success: false, error: String(err) }
+    }
+  }
+
+  /** Reads the current value of everything the modes are about to overwrite. */
+  async captureSnapshot(): Promise<OptimizerSnapshot> {
+    const { stdout, ok, stderr } = await runPowerShellResult(captureScript(), 20000)
+    if (!ok) throw new Error(stderr || 'No se pudo leer el estado actual del sistema')
+
+    let parsed: { powerPlan?: unknown; values?: unknown }
+    try {
+      parsed = JSON.parse(stdout)
+    } catch {
+      throw new Error('No se pudo interpretar el estado actual del sistema')
+    }
+
+    const values = Array.isArray(parsed.values) ? parsed.values : [parsed.values]
+    return {
+      powerPlan: typeof parsed.powerPlan === 'string' ? parsed.powerPlan : null,
+      values: values.filter((entry): entry is RegistryValueSnapshot => Boolean(entry))
+    }
+  }
+
+  /** Restores a captured snapshot exactly, removing values that did not exist. */
+  async restoreSnapshot(
+    snapshot: OptimizerSnapshot
+  ): Promise<{ success: boolean; error?: string }> {
+    if (process.platform !== 'win32') {
+      return { success: false, error: 'Solo disponible en Windows' }
+    }
+    if (!snapshot || !Array.isArray(snapshot.values) || snapshot.values.length === 0) {
+      return { success: false, error: 'Copia de estado vacía' }
+    }
+    const rejected = snapshot.values.filter((entry) => !isAllowedTarget(entry))
+    if (rejected.length > 0) {
+      log.error('OptimizerService.restoreSnapshot rejected targets:', rejected)
+      return { success: false, error: 'La copia de estado contiene valores no permitidos' }
+    }
+
+    try {
+      const { ok, stderr } = await runPowerShellResult(restoreScript(snapshot), 30000)
+      if (!ok) return { success: false, error: stderr || 'No se pudo restaurar el estado' }
+      return { success: true }
+    } catch (err) {
+      log.error('OptimizerService.restoreSnapshot error:', err)
       return { success: false, error: String(err) }
     }
   }

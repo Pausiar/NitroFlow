@@ -3,8 +3,26 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as os from 'os'
 
+// The service resolves its store path through os.homedir(). Jest hands tests a
+// copy of process.env and Node's os exports are non-configurable, so neither an
+// env override nor jest.spyOn redirects it: replace the module instead.
+let mockHome = ''
+jest.mock('os', () => ({
+  ...jest.requireActual('os'),
+  homedir: () => mockHome
+}))
+
 describe('SettingsService', () => {
-  const storeFile = path.join(os.homedir(), 'NitroFlow', 'settings.json')
+  let storeFile: string
+
+  beforeAll(() => {
+    mockHome = fs.mkdtempSync(path.join(os.tmpdir(), 'nitroflow-settings-'))
+    storeFile = path.join(mockHome, 'NitroFlow', 'settings.json')
+  })
+
+  afterAll(() => {
+    fs.rmSync(mockHome, { recursive: true, force: true })
+  })
 
   beforeEach(() => {
     // Reset singleton

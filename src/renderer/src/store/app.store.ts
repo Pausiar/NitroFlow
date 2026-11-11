@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { applyTheme } from '../theme'
 import type {
   SystemMetrics,
   ProcessInfo,
@@ -14,20 +15,25 @@ import type {
   LicensePlan
 } from '../../../shared/types'
 
-type Page =
+export type Page =
   | 'dashboard'
   | 'cleanup'
   | 'processes'
-  | 'registry'
   | 'startup'
   | 'ai'
   | 'optimizer'
-  | 'pro'
   | 'settings'
   | 'history'
-  | 'license'
+  | 'gaming'
+  | 'tweaks'
+  | 'processes-pro'
+  | 'hardware'
+  | 'memory'
+  | 'network'
+  | 'benchmark'
+  | 'latency'
 
-interface Notification {
+export interface Notification {
   id: string
   type: 'success' | 'error' | 'warning' | 'info'
   message: string
@@ -158,7 +164,10 @@ export const useAppStore = create<AppState>((set) => ({
     lastAutoOptimizeAt: 0,
     autoCheckUpdates: true
   },
-  setSettings: (settings) => set({ settings }),
+  setSettings: (settings) => {
+    applyTheme(settings.darkMode)
+    set({ settings })
+  },
 
   optimizerMode: 'balanced',
   setOptimizerMode: (optimizerMode) => set({ optimizerMode }),

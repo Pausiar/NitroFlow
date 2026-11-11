@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useAppStore } from '../../store/app.store'
-import { Zap, Gamepad2, Scale, CheckCircle2, Loader2, Play, Timer } from 'lucide-react'
+import { Zap, Gamepad2, Scale, CheckCircle2, Loader2, Play, Timer, Check, Info } from 'lucide-react'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
+import { PageHeader } from '../ui/PageHeader'
+import { Switch } from '../ui/Switch'
 import type {
   AutoOptimizeStatus,
   AutoOptimizeTasks,
@@ -13,7 +17,13 @@ interface ModeConfig {
   description: string
   features: string[]
   icon: React.ElementType
-  accent: string
+  tone: 'accent' | 'warning' | 'success'
+}
+
+const MODE_TONE: Record<ModeConfig['tone'], string> = {
+  accent: 'bg-fluent-accent/10 text-fluent-accent',
+  warning: 'bg-fluent-warning/10 text-fluent-warning',
+  success: 'bg-fluent-success/10 text-fluent-success'
 }
 
 const MODES: ModeConfig[] = [
@@ -28,7 +38,7 @@ const MODES: ModeConfig[] = [
       'Aceleración de red activa',
     ],
     icon: Scale,
-    accent: 'border-blue-500/40 hover:border-blue-500/70',
+    tone: 'accent',
   },
   {
     id: 'performance',
@@ -41,7 +51,7 @@ const MODES: ModeConfig[] = [
       'Prioridad del sistema optimizada',
     ],
     icon: Zap,
-    accent: 'border-yellow-500/40 hover:border-yellow-500/70',
+    tone: 'warning',
   },
   {
     id: 'gaming',
@@ -55,7 +65,7 @@ const MODES: ModeConfig[] = [
       'Windows Game Mode activado',
     ],
     icon: Gamepad2,
-    accent: 'border-green-500/40 hover:border-green-500/70',
+    tone: 'success',
   },
 ]
 
@@ -85,6 +95,9 @@ const AUTO_TASKS: { id: keyof AutoOptimizeTasks; label: string; description: str
     description: 'Recorta la memoria de procesos de fondo solo si la RAM supera el 85%'
   }
 ]
+
+const SELECT_CLASS =
+  'h-8 w-full rounded-fluent border border-fluent-border bg-fluent-surface px-2.5 text-sm text-fluent-text transition-colors duration-150 focus:border-fluent-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50'
 
 export function Optimizer() {
   const {
@@ -178,16 +191,13 @@ export function Optimizer() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-fluent-text">Optimizador de rendimiento</h1>
-        <p className="text-fluent-textMuted text-sm mt-1">
-          Selecciona el modo que mejor se adapte a lo que estás haciendo. Los cambios son reversibles.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Optimizador de rendimiento"
+        description="Selecciona el modo que mejor se adapte a lo que estás haciendo. Los cambios son reversibles."
+      />
 
-      {/* Mode cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {MODES.map((mode) => {
           const Icon = mode.icon
           const isActive = optimizerMode === mode.id
@@ -196,56 +206,43 @@ export function Optimizer() {
           return (
             <div
               key={mode.id}
-              className={`card border-2 transition-all duration-200 flex flex-col gap-4 ${
+              className={`flex flex-col rounded-fluent border p-4 transition-colors duration-150 ${
                 isActive
-                  ? mode.accent.replace('hover:', '') + ' bg-fluent-card'
-                  : `border-fluent-border ${mode.accent}`
+                  ? 'border-fluent-accent bg-fluent-surface'
+                  : 'border-fluent-border bg-fluent-surface hover:border-fluent-accent/40'
               }`}
             >
-              {/* Header */}
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`p-2 rounded-fluent ${
-                      isActive ? 'bg-fluent-accent/20' : 'bg-fluent-surface'
-                    }`}
-                  >
-                    <Icon size={20} className={isActive ? 'text-fluent-accent' : 'text-fluent-textMuted'} />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-fluent-text">{mode.label}</h3>
-                    {isActive && (
-                      <span className="text-xs text-fluent-accent font-medium flex items-center gap-1">
-                        <CheckCircle2 size={11} />
-                        Activo
-                      </span>
-                    )}
-                  </div>
-                </div>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-fluent ${MODE_TONE[mode.tone]}`}
+                >
+                  <Icon size={15} />
+                </span>
+                <h3 className="text-sm font-semibold tracking-tight text-fluent-text">{mode.label}</h3>
+                {isActive && (
+                  <Badge tone="accent" className="ml-auto">
+                    <CheckCircle2 size={11} />
+                    Activo
+                  </Badge>
+                )}
               </div>
 
-              {/* Description */}
-              <p className="text-xs text-fluent-textMuted leading-relaxed">{mode.description}</p>
+              <p className="mt-2.5 text-xs leading-relaxed text-fluent-textMuted">{mode.description}</p>
 
-              {/* Feature list */}
-              <ul className="space-y-1.5 flex-1">
+              <ul className="mt-3 flex-1 space-y-1.5 border-t border-fluent-border pt-3">
                 {mode.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-xs text-fluent-text">
-                    <span className="mt-0.5 text-fluent-accent shrink-0">✓</span>
+                    <Check size={12} className="mt-0.5 shrink-0 text-fluent-textMuted" />
                     {f}
                   </li>
                 ))}
               </ul>
 
-              {/* Action button */}
-              <button
+              <Button
+                variant={isActive ? 'secondary' : 'primary'}
                 onClick={() => handleApply(mode.id)}
                 disabled={isActive || isLoading}
-                className={`w-full py-2 rounded-fluent text-sm font-medium transition-all flex items-center justify-center gap-2 ${
-                  isActive
-                    ? 'bg-fluent-accent/20 text-fluent-accent cursor-default'
-                    : 'btn-primary'
-                }`}
+                className="mt-4 w-full"
               >
                 {isApplying ? (
                   <>
@@ -260,80 +257,75 @@ export function Optimizer() {
                 ) : (
                   'Activar'
                 )}
-              </button>
+              </Button>
             </div>
           )
         })}
       </div>
 
-      {/* Automatic optimization */}
       <div className="card space-y-4">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="font-semibold text-fluent-text flex items-center gap-2">
-              <Timer size={16} className="text-fluent-accent" />
-              Optimización automática
-            </h2>
-            <p className="text-xs text-fluent-textMuted mt-1">
-              Mantén el sistema limpio sin intervenir: NitroFlow revisa el estado del equipo
-              mientras la app está abierta y avisa de cada acción en el historial.
-            </p>
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-fluent bg-fluent-accent/10 text-fluent-accent">
+              <Timer size={15} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold tracking-tight text-fluent-text">
+                Optimización automática
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-fluent-textMuted">
+                Mantén el sistema limpio sin intervenir: NitroFlow revisa el estado del equipo
+                mientras la app está abierta y avisa de cada acción en el historial.
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={settings.autoOptimizeEnabled}
-            aria-label="Activar optimización automática"
-            onClick={toggleAuto}
-            className={`relative w-10 h-6 flex-shrink-0 rounded-full transition-colors duration-200 overflow-hidden ${
-              settings.autoOptimizeEnabled ? 'bg-fluent-accent' : 'bg-fluent-border'
-            }`}
-          >
-            <span
-              className={`absolute top-1 left-0 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${
-                settings.autoOptimizeEnabled ? 'translate-x-5' : 'translate-x-1'
-              }`}
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-xs text-fluent-textMuted">
+              {settings.autoOptimizeEnabled ? 'Activa' : 'Desactivada'}
+            </span>
+            <Switch
+              checked={settings.autoOptimizeEnabled}
+              onChange={toggleAuto}
+              label="Activar optimización automática"
             />
-          </button>
+          </div>
         </div>
 
         {settings.autoOptimizeEnabled ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="divide-y divide-fluent-border rounded-fluent border border-fluent-border">
               {AUTO_TASKS.map((task) => (
-                <label
-                  key={task.id}
-                  className={`flex items-start gap-3 rounded-fluent border p-3 cursor-pointer transition-colors ${
-                    settings.autoOptimizeTasks[task.id]
-                      ? 'border-fluent-accent/50 bg-fluent-accent/5'
-                      : 'border-fluent-border'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
+                <div key={task.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm text-fluent-text">{task.label}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-fluent-textMuted">
+                      {task.description}
+                    </p>
+                  </div>
+                  <Switch
                     checked={settings.autoOptimizeTasks[task.id]}
                     onChange={() => toggleTask(task.id)}
-                    className="mt-0.5 accent-fluent-accent"
+                    label={task.label}
                   />
-                  <span>
-                    <span className="block text-sm text-fluent-text">{task.label}</span>
-                    <span className="block text-xs text-fluent-textMuted mt-0.5">
-                      {task.description}
-                    </span>
-                  </span>
-                </label>
+                </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-sm text-fluent-textMuted">Frecuencia</label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="auto-optimize-interval"
+                  className="block text-xs font-medium text-fluent-textMuted"
+                >
+                  Frecuencia
+                </label>
                 <select
+                  id="auto-optimize-interval"
                   value={settings.autoOptimizeIntervalHours}
                   onChange={(e) =>
                     void saveAutoSettings({ autoOptimizeIntervalHours: Number(e.target.value) })
                   }
-                  className="w-full bg-fluent-surface border border-fluent-border rounded-fluent py-2 px-3 text-sm text-fluent-text focus:outline-none focus:border-fluent-accent"
+                  className={SELECT_CLASS}
                 >
                   {!AUTO_INTERVALS.some((i) => i.value === settings.autoOptimizeIntervalHours) && (
                     <option value={settings.autoOptimizeIntervalHours}>
@@ -348,11 +340,20 @@ export function Optimizer() {
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-sm text-fluent-textMuted">
-                  Aviso de disco lleno: {settings.autoOptimizeDiskThresholdPercent}% libre
-                </label>
+              <div className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <label
+                    htmlFor="auto-optimize-disk-threshold"
+                    className="text-xs font-medium text-fluent-textMuted"
+                  >
+                    Aviso de disco lleno
+                  </label>
+                  <span className="text-xs tabular-nums text-fluent-text">
+                    {settings.autoOptimizeDiskThresholdPercent}% libre
+                  </span>
+                </div>
                 <input
+                  id="auto-optimize-disk-threshold"
                   type="range"
                   min={0}
                   max={30}
@@ -363,70 +364,82 @@ export function Optimizer() {
                       autoOptimizeDiskThresholdPercent: Number(e.target.value)
                     })
                   }
-                  className="w-full accent-fluent-accent"
+                  className="w-full rounded-fluent accent-fluent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
                 />
-                <p className="text-xs text-fluent-textMuted">
+                <p className="text-xs leading-relaxed text-fluent-textMuted">
                   Si el disco baja de este porcentaje, se ejecuta una limpieza extra. 0 lo desactiva.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-fluent-border pt-3">
-              <div className="text-xs text-fluent-textMuted">
-                {autoStatus?.lastRun ? (
-                  <>
-                    Última ejecución:{' '}
-                    {new Date(autoStatus.lastRun.timestamp).toLocaleString('es-ES', {
-                      dateStyle: 'short',
-                      timeStyle: 'short'
-                    })}
-                    {' · '}
-                    {autoStatus.lastRun.freedMB.toFixed(1)} MB de disco,{' '}
-                    {autoStatus.lastRun.memoryFreedMB.toFixed(1)} MB de RAM
-                  </>
-                ) : (
-                  'Todavía no se ha ejecutado ninguna optimización automática'
-                )}
+            <div className="flex flex-wrap items-end justify-between gap-3 border-t border-fluent-border pt-3">
+              <dl className="space-y-0.5 text-xs">
+                <div className="flex flex-wrap items-baseline gap-x-1.5">
+                  <dt className="text-fluent-textMuted">Última ejecución:</dt>
+                  <dd className="text-fluent-text">
+                    {autoStatus?.lastRun ? (
+                      <>
+                        {new Date(autoStatus.lastRun.timestamp).toLocaleString('es-ES', {
+                          dateStyle: 'short',
+                          timeStyle: 'short'
+                        })}
+                        {' · '}
+                        {autoStatus.lastRun.freedMB.toFixed(1)} MB de disco,{' '}
+                        {autoStatus.lastRun.memoryFreedMB.toFixed(1)} MB de RAM
+                      </>
+                    ) : (
+                      'Todavía no se ha ejecutado ninguna optimización automática'
+                    )}
+                  </dd>
+                </div>
                 {autoStatus?.nextRunAt && (
-                  <>
-                    {' · Próxima: '}
-                    {new Date(autoStatus.nextRunAt).toLocaleString('es-ES', {
-                      dateStyle: 'short',
-                      timeStyle: 'short'
-                    })}
-                  </>
+                  <div className="flex flex-wrap items-baseline gap-x-1.5">
+                    <dt className="text-fluent-textMuted">Próxima:</dt>
+                    <dd className="text-fluent-text">
+                      {new Date(autoStatus.nextRunAt).toLocaleString('es-ES', {
+                        dateStyle: 'short',
+                        timeStyle: 'short'
+                      })}
+                    </dd>
+                  </div>
                 )}
-              </div>
-              <button
-                type="button"
+              </dl>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={runAutoNow}
                 disabled={runningAuto || autoStatus?.running}
-                className="btn-secondary inline-flex items-center gap-2 disabled:opacity-60"
               >
                 {runningAuto ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
                 Ejecutar ahora
-              </button>
+              </Button>
             </div>
           </>
         ) : (
-          <p className="text-xs text-fluent-textMuted">
+          <p className="text-xs leading-relaxed text-fluent-textMuted">
             Actívala para que NitroFlow limpie temporales, vacíe la caché DNS y libere memoria
             automáticamente. Todas las acciones quedan registradas y son seguras.
           </p>
         )}
       </div>
 
-      {/* Info note */}
-      <div className="card bg-fluent-accent/5 border border-fluent-accent/20 text-xs text-fluent-textMuted space-y-1">
-        <p className="font-medium text-fluent-text">ℹ️ Información importante</p>
-        <p>
-          Los modos <strong>Rendimiento</strong> y <strong>Gaming</strong> modifican el registro de Windows y el plan
-          de energía. Puedes volver al modo Equilibrado en cualquier momento para revertir los cambios.
+      <div className="rounded-fluent border border-fluent-border bg-fluent-surface p-3">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fluent-text">
+          <Info size={13} className="shrink-0 text-fluent-accent" />
+          Información importante
         </p>
-        <p>
-          El modo <strong>Gaming</strong> desactiva el algoritmo de Nagle en las interfaces de red, lo que puede
-          reducir el ping en juegos online. El efecto varía según tu hardware y proveedor de internet.
-        </p>
+        <div className="mt-1.5 space-y-1 text-xs leading-relaxed text-fluent-textMuted">
+          <p>
+            Los modos <strong className="font-medium text-fluent-text">Rendimiento</strong> y{' '}
+            <strong className="font-medium text-fluent-text">Gaming</strong> modifican el registro de Windows y el plan
+            de energía. Puedes volver al modo Equilibrado en cualquier momento para revertir los cambios.
+          </p>
+          <p>
+            El modo <strong className="font-medium text-fluent-text">Gaming</strong> desactiva el algoritmo de Nagle en las
+            interfaces de red, lo que puede reducir el ping en juegos online. El efecto varía según tu hardware y
+            proveedor de internet.
+          </p>
+        </div>
       </div>
     </div>
   )

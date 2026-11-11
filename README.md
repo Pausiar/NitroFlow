@@ -4,6 +4,8 @@
 
 NitroFlow is a professional desktop application for Windows 10/11 that combines powerful system optimization tools with an AI-powered assistant (NVIDIA NIM) to help you understand and improve your system's performance — safely and intelligently.
 
+All features are free. There is no paid plan, license activation or subscription in the app or on the website.
+
 ---
 
 ## Features
@@ -93,14 +95,33 @@ NitroFlow/
 │   ├── renderer/             # React frontend
 │   │   └── src/
 │   │       ├── components/   # UI components per module
+│   │       │   └── ui/       # Shared kit (Button, Switch, Tabs, Badge, …)
 │   │       ├── store/        # Zustand state management
-│   │       └── styles/       # Tailwind CSS (Fluent Design)
+│   │       └── styles/       # Tailwind CSS, tokens imported from web/design
 │   └── shared/               # Shared TypeScript types
+├── web/                      # Next.js website (companion product)
+│   ├── design/tokens.css     # Single source of truth for colors/radius/shadows
+│   └── src/components/ui/    # Web kit mirroring the desktop kit semantics
+├── rust/nitroflow-core/      # Portable Rust sidecar (JSON-lines over stdin/stdout)
 ├── tests/                    # Jest unit tests
 └── resources/                # App icons
 ```
 
-**Tech stack:** Electron · React · TypeScript · Vite · Tailwind CSS · Zustand · Recharts · NVIDIA NIM API
+**Tech stack:** Electron · React · TypeScript · Vite · Tailwind CSS · Zustand · Recharts · NVIDIA NIM API · Rust (sidecar)
+
+### Rust core (progressive backend migration)
+
+`rust/nitroflow-core` is a portable crate (no Tauri yet) that Electron spawns as a
+sidecar. It speaks JSON-lines: `{"id":n,"method":m,"params":{}}` on stdin,
+`{"id":n,"ok":true,"result":…}` or `{"id":n,"ok":false,"error":{code,message}}` on
+stdout. Methods: `ping`, `system_info`, `processes`, `kill_process`, `memory_info`,
+`purge_standby`, `network_probe`, `disk_benchmark`, `startup_list`, `cleanup_scan`.
+
+The main-process client (`src/main/services/rust-core.ts`) spawns it lazily,
+respawns on death and enforces per-method timeouts. When the binary is missing
+the IPC layer resolves `{available:false,error:"core_missing"}` and the renderer
+centers show an honest notice instead of invented numbers — the app keeps working
+with the TypeScript services. Tauri is the planned next step, not a dependency today.
 
 ---
 
@@ -114,7 +135,7 @@ NitroFlow is built with a safety-first approach:
 - **Protected services**: Critical services (Defender, Windows Update, RPC, Event Log, ...) cannot be stopped or disabled, enforced in the main process and not only in the UI
 - **Registry backups**: Only the keys about to be modified are exported (one `.reg` per key, in `~/NitroFlow/registry-backups/backup-<timestamp>/`). If the backup fails, nothing is changed
 - **Real results**: Operations report PowerShell failures (for example "access denied, run as administrator") instead of claiming success
-- **Undo**: Registry cleanups, startup toggles, service start/stop and performance modes can be reverted from the History page
+- **Undo**: Registry cleanups, startup toggles, service start/stop/disable (the previous start type and running state are snapshotted) and performance modes can be reverted from the History page
 - **User confirmation**: Required before every irreversible action
 - **AI never executes**: The AI module only analyzes and recommends — the user approves each action
 - **Data anonymization**: Personal paths, usernames, computer names, IPs, and MAC addresses are stripped from every message before it is sent to NVIDIA NIM
@@ -139,7 +160,8 @@ npm run dev          # Development mode with hot reload
 
 ```bash
 npm run build        # Build for production
-npm run package      # Create Windows installer (.exe)
+npm run build:rust   # Compile the Rust sidecar (cargo, release profile)
+npm run package      # Create Windows installer (.exe); builds the sidecar first
 ```
 
 ### Test
@@ -147,7 +169,11 @@ npm run package      # Create Windows installer (.exe)
 ```bash
 npm test             # Run unit tests
 npm run test:coverage  # With coverage report
+npm run type-check   # Renderer and main process (both tsconfigs)
+npm run lint         # ESLint over src/
 ```
+
+`.github/workflows/ci.yml` runs lint, type-check, tests and build for the desktop app and for `web/` on every push to `main` and on pull requests.
 
 ---
 
@@ -202,7 +228,7 @@ The web platform (`web/`) includes the documents required for a Spanish/EU digit
 
 - `/legal/aviso-legal` — LSSI-CE identification of the owner
 - `/legal/privacidad` — GDPR/LOPDGDD purposes, legal bases, processors, transfers, retention and rights
-- `/legal/terminos` — plans, renewals, cancellation, 14-day withdrawal right and licence terms
+- `/legal/terminos` — free-use terms, handling of purchases made before the product became free, cancellation and withdrawal rights
 - `/legal/cookies` — cookie inventory (essential cookies only) and browser controls
 - Cookie banner with "Solo necesarias" / "Aceptar todas" and a "Preferencias de cookies" link in the footer
 - Checkout requires an explicit terms/privacy checkbox, and `/api/stripe/checkout` rejects requests without `termsAccepted: true`

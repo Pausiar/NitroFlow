@@ -1,7 +1,17 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useAppStore } from '../../store/app.store'
-import { Search, Trash2, AlertTriangle, Database } from 'lucide-react'
+import { Search, Trash2, AlertTriangle, Database, CheckCircle2 } from 'lucide-react'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
+import { PageHeader } from '../ui/PageHeader'
 import type { RegistryEntry } from '../../../../shared/types'
+
+const SEVERITY_TONES: Record<RegistryEntry['severity'], 'neutral' | 'accent' | 'success' | 'warning' | 'error'> = {
+  High: 'error',
+  Medium: 'warning',
+  Low: 'accent'
+}
 
 export function Registry() {
   const { registryEntries, setRegistryEntries, addNotification, setLoading, loading, requestConfirm } = useAppStore()
@@ -27,6 +37,13 @@ export function Registry() {
     } finally {
       setLoading('registry-scan', false)
     }
+  }
+
+  const toggleEntry = (id: string) => {
+    const next = new Set(selected)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSelected(next)
   }
 
   const handleClean = async () => {
@@ -61,61 +78,50 @@ export function Registry() {
     }
   }
 
-  const severityColor = {
-    High: 'text-fluent-error bg-red-500/20',
-    Medium: 'text-fluent-warning bg-yellow-500/20',
-    Low: 'text-fluent-info bg-blue-500/20'
-  }
-
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-fluent-text">Optimización del Registro</h1>
-          <p className="text-fluent-textMuted text-sm mt-1">
-            Detecta y elimina entradas huérfanas e inválidas del registro de Windows
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={handleScan} disabled={isScanLoading} className="btn-secondary flex items-center gap-2">
-            <Search size={15} />
-            {isScanLoading ? 'Escaneando…' : 'Analizar'}
-          </button>
-          {hasScanned && selected.size > 0 && (
-            <button onClick={handleClean} disabled={isCleanLoading} className="btn-primary flex items-center gap-2">
-              <Trash2 size={15} />
-              {isCleanLoading ? 'Limpiando…' : `Limpiar (${selected.size})`}
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Optimización del Registro"
+        description="Detecta y elimina entradas huérfanas e inválidas del registro de Windows"
+        actions={
+          <>
+            <Button variant="secondary" onClick={handleScan} disabled={isScanLoading}>
+              <Search size={14} />
+              {isScanLoading ? 'Escaneando…' : 'Analizar'}
+            </Button>
+            {hasScanned && selected.size > 0 && (
+              <Button variant="danger" onClick={handleClean} disabled={isCleanLoading}>
+                <Trash2 size={14} />
+                {isCleanLoading ? 'Limpiando…' : `Limpiar (${selected.size})`}
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      {/* Warning */}
-      <div className="flex items-start gap-3 bg-yellow-500/10 border border-yellow-500/30 rounded-fluentLg p-3">
-        <AlertTriangle size={16} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-yellow-300">
+      <div className="flex items-start gap-2.5 rounded-fluent border border-fluent-warning/30 bg-fluent-warning/10 p-3">
+        <AlertTriangle size={14} className="mt-0.5 flex-shrink-0 text-fluent-warning" />
+        <p className="text-xs text-fluent-warning">
           <strong>Aviso de seguridad:</strong> Siempre se crea una copia de seguridad antes de modificar el registro.
           Las claves críticas del sistema están protegidas y no pueden modificarse.
         </p>
       </div>
 
       {!hasScanned ? (
-        <div className="card text-center py-16">
-          <Database size={48} className="mx-auto text-fluent-textMuted mb-4" />
-          <p className="text-fluent-textMuted">
-            Haz clic en <strong className="text-fluent-text">Analizar</strong> para buscar entradas problemáticas
-          </p>
-        </div>
+        <EmptyState
+          icon={Database}
+          title="Haz clic en Analizar para buscar entradas problemáticas"
+        />
       ) : registryEntries.length === 0 ? (
-        <div className="card text-center py-16">
-          <Database size={48} className="mx-auto text-fluent-success mb-4" />
-          <p className="text-fluent-text font-semibold">El registro está limpio</p>
-          <p className="text-fluent-textMuted text-sm mt-1">No se encontraron entradas problemáticas</p>
-        </div>
+        <EmptyState
+          icon={CheckCircle2}
+          title="El registro está limpio"
+          description="No se encontraron entradas problemáticas"
+        />
       ) : (
         <>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-fluent-textMuted cursor-pointer">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-fluent border border-fluent-border bg-fluent-surface px-3 py-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-fluent-text">
               <input
                 type="checkbox"
                 checked={selected.size === registryEntries.length}
@@ -123,43 +129,43 @@ export function Registry() {
                   if (e.target.checked) setSelected(new Set(registryEntries.map((e) => e.id)))
                   else setSelected(new Set())
                 }}
-                className="accent-fluent-accent"
+                className="h-3.5 w-3.5 accent-fluent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
               />
               Seleccionar todo
             </label>
-            <span className="text-sm text-fluent-textMuted">{selected.size} de {registryEntries.length} seleccionadas</span>
+            <Badge tone="accent">
+              {selected.size} de {registryEntries.length} seleccionadas
+            </Badge>
           </div>
 
-          <div className="space-y-2">
+          <div className="card overflow-hidden p-0">
             {registryEntries.map((entry) => (
               <div
                 key={entry.id}
-                className={`card flex items-start gap-3 cursor-pointer ${selected.has(entry.id) ? 'border-fluent-accent' : ''}`}
-                onClick={() => {
-                  const next = new Set(selected)
-                  if (next.has(entry.id)) next.delete(entry.id)
-                  else next.add(entry.id)
-                  setSelected(next)
-                }}
+                className={`flex cursor-pointer items-start gap-3 border-l-2 border-t border-t-fluent-border/60 px-3 py-2.5 transition-colors first:border-t-0 hover:bg-fluent-card ${
+                  selected.has(entry.id) ? 'border-l-fluent-accent bg-fluent-card' : 'border-l-transparent'
+                }`}
+                onClick={() => toggleEntry(entry.id)}
               >
                 <input
                   type="checkbox"
                   checked={selected.has(entry.id)}
-                  onChange={() => {}}
-                  className="mt-1 accent-fluent-accent"
+                  onChange={() => toggleEntry(entry.id)}
+                  className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 accent-fluent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
                   onClick={(e) => e.stopPropagation()}
                 />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono text-fluent-textMuted truncate max-w-xs">
-                      {entry.key}\\{entry.value}
-                    </span>
-                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${severityColor[entry.severity]}`}>
-                      {entry.severity}
-                    </span>
+                <div className="min-w-0 flex-1">
+                  <div
+                    className="truncate font-mono text-xs text-fluent-textMuted"
+                    title={`${entry.key}\\${entry.value}`}
+                  >
+                    {entry.key}\\{entry.value}
                   </div>
-                  <p className="text-sm text-fluent-text mt-1">{entry.reason}</p>
+                  <p className="mt-0.5 text-sm text-fluent-text">{entry.reason}</p>
                 </div>
+                <Badge tone={SEVERITY_TONES[entry.severity]} className="flex-shrink-0">
+                  {entry.severity}
+                </Badge>
               </div>
             ))}
           </div>

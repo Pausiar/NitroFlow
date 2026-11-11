@@ -36,6 +36,41 @@ describe('ProcessManager', () => {
       expect(list.length).toBeGreaterThan(0)
       expect((await pm.killProcess(1234)).success).toBe(true)
     })
+
+    it('reports service changes as unavailable instead of a fake success', async () => {
+      setPlatform('linux')
+      const { run, calls } = makeRunner(() => ({}))
+      const pm = new ProcessManager(run)
+      const result = await pm.setServiceState('SysMain', 'disable')
+      expect(result.success).toBe(false)
+      expect(result.error).toMatch(/Windows/)
+      expect(await pm.getServiceState('SysMain')).toBeNull()
+      expect(calls.length).toBe(0)
+    })
+  })
+
+  describe('getServiceState (Windows)', () => {
+    beforeEach(() => setPlatform('win32'))
+
+    it('reads start mode and running state before a change', async () => {
+      const { run, calls } = makeRunner(() => ({
+        stdout: '{"startMode":"Auto","state":"Running"}'
+      }))
+      const state = await new ProcessManager(run).getServiceState('SysMain')
+      expect(state).toEqual({ startMode: 'Auto', running: true })
+      expect(calls[0]).toContain("Get-CimInstance Win32_Service -Filter \"Name='SysMain'\"")
+    })
+
+    it('returns null when the service does not exist', async () => {
+      const state = await new ProcessManager(makeRunner(() => ({})).run).getServiceState('Nope')
+      expect(state).toBeNull()
+    })
+
+    it('rejects names that could inject PowerShell', async () => {
+      const { run, calls } = makeRunner(() => ({}))
+      expect(await new ProcessManager(run).getServiceState("x'; Remove-Item *")).toBeNull()
+      expect(calls.length).toBe(0)
+    })
   })
 
   describe('killProcess (Windows)', () => {

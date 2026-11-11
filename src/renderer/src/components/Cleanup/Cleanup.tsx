@@ -1,6 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useAppStore } from '../../store/app.store'
 import { Trash2, Search, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
+import { PageHeader } from '../ui/PageHeader'
 import type { CleanupCategory, CleanupResult } from '../../../../shared/types'
 
 export function Cleanup() {
@@ -90,54 +94,63 @@ export function Cleanup() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-fluent-text">Limpieza del sistema</h1>
-          <p className="text-fluent-textMuted text-sm mt-1">
-            Elimina archivos temporales, caché y elementos obsoletos de forma segura
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={handleScan} disabled={isScanLoading} className="btn-secondary flex items-center gap-2">
-            <Search size={15} />
-            {isScanLoading ? 'Escaneando…' : 'Escanear'}
-          </button>
-          {hasScanned && selected.size > 0 && (
-            <button onClick={handleClean} disabled={isCleanLoading} className="btn-primary flex items-center gap-2">
-              <Trash2 size={15} />
-              {isCleanLoading ? 'Limpiando…' : `Limpiar (${totalSelected.toFixed(0)} MB)`}
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Limpieza del sistema"
+        description="Elimina archivos temporales, caché y elementos obsoletos de forma segura"
+        actions={
+          <>
+            <Button variant="secondary" onClick={handleScan} disabled={isScanLoading}>
+              <Search size={14} />
+              {isScanLoading ? 'Escaneando…' : 'Escanear'}
+            </Button>
+            {hasScanned && selected.size > 0 && (
+              <Button variant="danger" onClick={handleClean} disabled={isCleanLoading}>
+                <Trash2 size={14} />
+                {isCleanLoading ? 'Limpiando…' : `Limpiar (${totalSelected.toFixed(0)} MB)`}
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {!hasScanned && (
-        <div className="card text-center py-16">
-          <Trash2 size={48} className="mx-auto text-fluent-textMuted mb-4" />
-          <p className="text-fluent-textMuted">
-            Haz clic en <strong className="text-fluent-text">Escanear</strong> para detectar archivos a limpiar
-          </p>
-        </div>
+        <EmptyState
+          icon={Trash2}
+          title="Haz clic en Escanear para detectar archivos a limpiar"
+        />
+      )}
+
+      {hasScanned && cleanupCategories.length === 0 && (
+        <EmptyState
+          icon={CheckCircle2}
+          title="No se encontraron archivos que limpiar"
+          description="El análisis no detectó categorías con archivos eliminables. Vuelve a escanear más adelante."
+        />
       )}
 
       {hasScanned && cleanupCategories.length > 0 && (
         <>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-fluent-textMuted cursor-pointer">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-fluent border border-fluent-border bg-fluent-surface px-3 py-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-fluent-text">
               <input
                 type="checkbox"
                 checked={selected.size === cleanupCategories.length}
                 onChange={(e) => toggleAll(e.target.checked)}
-                className="accent-fluent-accent"
+                className="h-3.5 w-3.5 accent-fluent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
               />
               Seleccionar todo
             </label>
-            <span className="text-sm text-fluent-textMuted">
-              {selected.size} de {cleanupCategories.length} categorías · {totalSelected.toFixed(1)} MB
-            </span>
+            <div className="flex items-center gap-2">
+              <Badge tone="accent">
+                {selected.size} de {cleanupCategories.length} categorías
+              </Badge>
+              <span className="font-mono text-xs tabular-nums text-fluent-textMuted">
+                {totalSelected.toFixed(1)} MB
+              </span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {cleanupCategories.map((cat) => {
               const result = results.find((r) => r.categoryId === cat.id)
               return (
@@ -175,8 +188,8 @@ function CategoryCard({
 }) {
   return (
     <div
-      className={`card flex items-start gap-3 cursor-pointer transition-colors ${
-        selected ? 'border-fluent-accent' : ''
+      className={`card flex cursor-pointer items-start gap-3 p-3 transition-colors ${
+        selected ? 'border-fluent-accent bg-fluent-card' : 'hover:border-fluent-textMuted/50'
       }`}
       onClick={() => onToggle(!selected)}
     >
@@ -184,58 +197,58 @@ function CategoryCard({
         type="checkbox"
         checked={selected}
         onChange={(e) => onToggle(e.target.checked)}
-        className="mt-1 accent-fluent-accent"
+        className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 accent-fluent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
         onClick={(e) => e.stopPropagation()}
       />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-sm text-fluent-text">{category.name}</span>
-          {!category.safe && (
-            <span className="text-xs bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded">
-              Avanzado
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-fluent-textMuted mt-0.5">{category.description}</p>
-        <div className="flex items-center gap-3 mt-2">
-          <span className="text-xs font-semibold text-fluent-accent">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-sm font-medium text-fluent-text">{category.name}</span>
+            {!category.safe && <Badge tone="warning">Avanzado</Badge>}
+          </div>
+          <span className="flex-shrink-0 font-mono text-xs font-medium tabular-nums text-fluent-text">
             {category.sizeMB.toFixed(1)} MB
           </span>
-          <span className="text-xs text-fluent-textMuted">{category.fileCount} archivos</span>
-          {result && (() => {
-            if (result.requiresAdmin) {
-              return (
-                <span className="flex items-center gap-1 text-xs text-fluent-warning">
-                  <AlertTriangle size={12} />
-                  Requiere admin
-                </span>
-              )
-            }
-            if (!result.success) {
-              return (
-                <span className="flex items-center gap-1 text-xs text-fluent-error">
-                  <XCircle size={12} />
-                  {result.errors[0] ?? 'Error'}
-                </span>
-              )
-            }
-            if (result.empty) {
-              return (
-                <span className="flex items-center gap-1 text-xs text-fluent-textMuted">
-                  <CheckCircle2 size={12} />
-                  Sin archivos
-                </span>
-              )
-            }
-            return (
-              <span className="flex items-center gap-1 text-xs text-fluent-success">
-                <CheckCircle2 size={12} />
-                {`−${result.freedMB.toFixed(1)} MB`}
-              </span>
-            )
-          })()}
+        </div>
+        <p className="mt-0.5 text-xs text-fluent-textMuted">{category.description}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Badge tone="neutral">{category.fileCount} archivos</Badge>
+          {result && <ResultBadge result={result} />}
         </div>
       </div>
     </div>
+  )
+}
+
+function ResultBadge({ result }: { result: CleanupResult }) {
+  if (result.requiresAdmin) {
+    return (
+      <Badge tone="warning">
+        <AlertTriangle size={12} />
+        Requiere admin
+      </Badge>
+    )
+  }
+  if (!result.success) {
+    return (
+      <Badge tone="error" className="max-w-full">
+        <XCircle size={12} className="flex-shrink-0" />
+        <span className="truncate">{result.errors[0] ?? 'Error'}</span>
+      </Badge>
+    )
+  }
+  if (result.empty) {
+    return (
+      <Badge tone="neutral">
+        <CheckCircle2 size={12} />
+        Sin archivos
+      </Badge>
+    )
+  }
+  return (
+    <Badge tone="success">
+      <CheckCircle2 size={12} />
+      {`−${result.freedMB.toFixed(1)} MB`}
+    </Badge>
   )
 }

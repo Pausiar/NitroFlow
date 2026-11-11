@@ -1,4 +1,11 @@
 import { SystemMonitor } from '../src/main/services/system-monitor'
+import { runPowerShellResult } from '../src/main/utils/powershell'
+
+jest.mock('../src/main/utils/powershell', () => ({
+  runPowerShellResult: jest.fn().mockResolvedValue({ stdout: '', stderr: '', ok: true })
+}))
+
+const mockPS = runPowerShellResult as jest.Mock
 
 describe('SystemMonitor', () => {
   let monitor: SystemMonitor
@@ -74,6 +81,45 @@ describe('SystemMonitor', () => {
       const snapshot = await monitor.getSnapshot()
       expect(snapshot.cpu.history.length).toBeLessThanOrEqual(60)
       expect(snapshot.ram.history.length).toBeLessThanOrEqual(60)
+    })
+  })
+
+  describe('network', () => {
+    const interfaces = (rows: unknown[]) => {
+      mockPS.mockImplementation(async (script: string) => ({
+        stdout: script.includes('NetworkInterface') ? JSON.stringify(rows) : '',
+        stderr: '',
+        ok: true
+      }))
+    }
+
+    it('reports unavailable instead of fake zeros outside Windows', async () => {
+      const snapshot = await monitor.getSnapshot()
+      expect(snapshot.network.available).toBe(false)
+      expect(snapshot.network.downloadKBs).toBe(0)
+    })
+
+    it('reads the busiest physical adapter and ignores virtual ones', async () => {
+      Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
+      interfaces([
+        { Name: 'WAN Miniport (IP)', BytesReceivedPersec: 999999, BytesSentPersec: 999999 },
+        { Name: 'Realtek PCIe GbE', BytesReceivedPersec: 2048, BytesSentPersec: 1024 },
+        { Name: 'Intel Wi-Fi 6', BytesReceivedPersec: 512, BytesSentPersec: 0 }
+      ])
+      const snapshot = await monitor.getSnapshot()
+      expect(snapshot.network).toEqual({
+        adapter: 'Realtek PCIe GbE',
+        downloadKBs: 2,
+        uploadKBs: 1,
+        available: true
+      })
+    })
+
+    it('stays unavailable when Windows exposes no interface counters', async () => {
+      Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
+      interfaces([])
+      const snapshot = await monitor.getSnapshot()
+      expect(snapshot.network.available).toBe(false)
     })
   })
 

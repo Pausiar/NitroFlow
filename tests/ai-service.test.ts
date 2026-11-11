@@ -17,7 +17,7 @@ function makeContext(overrides: Partial<SystemContext> = {}): SystemContext {
       cpu: { usagePercent: 45, coreCount: 8, logicalCount: 16, speed: 3.6, model: 'Test CPU', history: [] },
       ram: { totalMB: 16384, usedMB: 8192, freeMB: 8192, usagePercent: 50, history: [] },
       disk: [{ drive: 'C:', label: 'Windows', totalGB: 500, usedGB: 280, freeGB: 220, usagePercent: 56, readSpeedMBs: 0, writeSpeedMBs: 0 }],
-      network: { uploadKBs: 0, downloadKBs: 0, adapter: 'Test' },
+      network: { uploadKBs: 0, downloadKBs: 0, adapter: 'Test', available: true },
       temperatures: [],
       timestamp: Date.now()
     },
@@ -99,7 +99,7 @@ describe('AIService', () => {
           cpu: { usagePercent: 90, coreCount: 4, logicalCount: 8, speed: 2.5, model: 'Test', history: [] },
           ram: { totalMB: 8192, usedMB: 2048, freeMB: 6144, usagePercent: 25, history: [] },
           disk: [],
-          network: { uploadKBs: 0, downloadKBs: 0, adapter: 'Test' },
+          network: { uploadKBs: 0, downloadKBs: 0, adapter: 'Test', available: true },
           temperatures: [],
           timestamp: Date.now()
         }
@@ -115,7 +115,7 @@ describe('AIService', () => {
           cpu: { usagePercent: 20, coreCount: 4, logicalCount: 8, speed: 2.5, model: 'Test', history: [] },
           ram: { totalMB: 8192, usedMB: 7500, freeMB: 692, usagePercent: 92, history: [] },
           disk: [],
-          network: { uploadKBs: 0, downloadKBs: 0, adapter: 'Test' },
+          network: { uploadKBs: 0, downloadKBs: 0, adapter: 'Test', available: true },
           temperatures: [],
           timestamp: Date.now()
         }

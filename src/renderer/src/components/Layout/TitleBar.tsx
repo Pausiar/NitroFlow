@@ -33,7 +33,7 @@ export function TitleBar() {
         {/* Minimize */}
         <button
           onClick={handleMinimize}
-          className="w-8 h-8 flex items-center justify-center rounded hover:bg-fluent-surface transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded hover:bg-fluent-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
           aria-label="Minimizar"
         >
           <svg width="10" height="1" viewBox="0 0 10 1" fill="currentColor">
@@ -44,7 +44,7 @@ export function TitleBar() {
         {/* Maximize */}
         <button
           onClick={handleMaximize}
-          className="w-8 h-8 flex items-center justify-center rounded hover:bg-fluent-surface transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded hover:bg-fluent-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
           aria-label="Maximizar"
         >
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1">
@@ -55,7 +55,7 @@ export function TitleBar() {
         {/* Close */}
         <button
           onClick={handleClose}
-          className="w-8 h-8 flex items-center justify-center rounded hover:bg-red-600 transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded hover:bg-fluent-error hover:text-fluent-onAccent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
           aria-label="Cerrar"
         >
           <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.2">

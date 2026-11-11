@@ -3,24 +3,22 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 
-describe('HistoryService undo with payload', () => {
-  const originalHome = process.env.HOME
-  const originalProfile = process.env.USERPROFILE
-  let tmpHome: string
+// The service resolves its store path through os.homedir(). Jest hands tests a
+// copy of process.env and Node's os exports are non-configurable, so neither an
+// env override nor jest.spyOn redirects it: replace the module instead.
+let mockHome = ''
+jest.mock('os', () => ({
+  ...jest.requireActual('os'),
+  homedir: () => mockHome
+}))
 
+describe('HistoryService undo with payload', () => {
   beforeAll(() => {
-    // Isolated home so this suite never races the other history tests on ~/NitroFlow.
-    tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'nitroflow-history-'))
-    process.env.HOME = tmpHome
-    process.env.USERPROFILE = tmpHome
+    mockHome = fs.mkdtempSync(path.join(os.tmpdir(), 'nitroflow-history-'))
   })
 
   afterAll(() => {
-    if (originalHome === undefined) delete process.env.HOME
-    else process.env.HOME = originalHome
-    if (originalProfile === undefined) delete process.env.USERPROFILE
-    else process.env.USERPROFILE = originalProfile
-    fs.rmSync(tmpHome, { recursive: true, force: true })
+    fs.rmSync(mockHome, { recursive: true, force: true })
   })
 
   beforeEach(() => {

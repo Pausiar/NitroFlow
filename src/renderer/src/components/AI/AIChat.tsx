@@ -1,7 +1,13 @@
 import { useState, useRef, useEffect } from 'react'
 import { useAppStore } from '../../store/app.store'
-import { Send, Bot, User, Sparkles, RefreshCw } from 'lucide-react'
+import { Send, Bot, User, Sparkles, Trash2, BarChart3, AlertTriangle, Cpu } from 'lucide-react'
 import type { ChatMessage, SystemContext } from '../../../../shared/types'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
+import { PageHeader } from '../ui/PageHeader'
+
+const ANALYSIS_HEADING = '**Análisis del sistema:**'
 
 function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
@@ -71,7 +77,7 @@ export function AIChat() {
       }
       if (res) {
         const lines = [
-          `📊 **Análisis del sistema:**`,
+          ANALYSIS_HEADING,
           '',
           res.summary,
           '',
@@ -108,75 +114,73 @@ export function AIChat() {
   ]
 
   return (
-    <div className="flex flex-col h-full gap-4" style={{ height: 'calc(100vh - 120px)' }}>
-      <div className="flex items-center justify-between flex-shrink-0">
-        <div>
-          <h1 className="text-2xl font-bold text-fluent-text">Asistente IA</h1>
-          <p className="text-fluent-textMuted text-sm mt-1">
-            Diagnóstico inteligente del sistema con NVIDIA NIM
-            {!settings.nvidiaApiKey && (
-              <span className="text-yellow-400 ml-2">(modo offline · configura tu API key en Ajustes)</span>
-            )}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={handleAnalyze}
-            disabled={isAnalyzing}
-            className="btn-primary flex items-center gap-2"
-          >
-            <Sparkles size={14} className={isAnalyzing ? 'animate-pulse' : ''} />
-            {isAnalyzing ? 'Analizando…' : 'Analizar sistema'}
-          </button>
-          {chatMessages.length > 0 && (
-            <button onClick={clearChat} className="btn-secondary flex items-center gap-2">
-              <RefreshCw size={14} />
-              Limpiar chat
-            </button>
-          )}
-        </div>
+    <div className="flex h-[calc(100vh-120px)] flex-col gap-3">
+      <div className="flex-shrink-0">
+        <PageHeader
+          title="Asistente IA"
+          description="Diagnóstico inteligente del sistema con NVIDIA NIM"
+          actions={
+            <>
+              <Button variant="primary" onClick={handleAnalyze} disabled={isAnalyzing}>
+                <Sparkles size={14} className={isAnalyzing ? 'animate-pulse' : ''} />
+                {isAnalyzing ? 'Analizando…' : 'Analizar sistema'}
+              </Button>
+              {chatMessages.length > 0 && (
+                <Button onClick={clearChat}>
+                  <Trash2 size={14} />
+                  Limpiar chat
+                </Button>
+              )}
+            </>
+          }
+        />
       </div>
 
-      {/* Chat messages */}
-      <div className="flex-1 overflow-y-auto space-y-4 min-h-0">
-        {chatMessages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full gap-4 text-center">
-            <Bot size={48} className="text-fluent-accent opacity-60" />
-            <div>
-              <p className="text-fluent-text font-medium">¿En qué puedo ayudarte?</p>
-              <p className="text-fluent-textMuted text-sm mt-1">
-                Pregúntame sobre el estado de tu sistema o pide recomendaciones
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 justify-center max-w-lg">
-              {suggestions.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setInput(s)}
-                  className="btn-secondary text-xs py-1.5 px-3"
-                >
-                  {s}
-                </button>
-              ))}
+      {!settings.nvidiaApiKey && (
+        <div className="flex flex-shrink-0 items-center gap-2 rounded-fluent border border-fluent-warning/30 bg-fluent-warning/10 px-3 py-2 text-xs text-fluent-warning">
+          <AlertTriangle size={14} className="flex-shrink-0" />
+          Modo offline · configura tu API key en Ajustes para recibir respuestas del modelo.
+        </div>
+      )}
+
+      <div
+        role="log"
+        aria-label="Conversación con el asistente"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
+      >
+        {chatMessages.length === 0 ? (
+          <div className="flex h-full items-center justify-center">
+            <div className="w-full max-w-xl">
+              <EmptyState
+                icon={Bot}
+                title="¿En qué puedo ayudarte?"
+                description="Pregúntame sobre el estado de tu sistema o pide recomendaciones"
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {suggestions.map((s) => (
+                      <Button key={s} size="sm" onClick={() => setInput(s)}>
+                        {s}
+                      </Button>
+                    ))}
+                  </div>
+                }
+              />
             </div>
           </div>
+        ) : (
+          chatMessages.map((msg) => <ChatBubble key={msg.id} message={msg} />)
         )}
 
-        {chatMessages.map((msg) => (
-          <ChatBubble key={msg.id} message={msg} />
-        ))}
-
         {isChatLoading && (
-          <div className="flex gap-3">
-            <div className="w-7 h-7 rounded-full bg-fluent-accent flex items-center justify-center flex-shrink-0">
-              <Bot size={14} className="text-white" />
-            </div>
-            <div className="card max-w-xs">
+          <div role="status" className="flex gap-2.5">
+            <Avatar isUser={false} />
+            <div className="rounded-fluentLg border border-fluent-border bg-fluent-surface px-3 py-3">
+              <span className="sr-only">El asistente está escribiendo…</span>
               <div className="flex gap-1">
                 {[0, 1, 2].map((i) => (
                   <span
                     key={i}
-                    className="w-2 h-2 bg-fluent-accent rounded-full animate-bounce"
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-fluent-accent"
                     style={{ animationDelay: `${i * 0.15}s` }}
                   />
                 ))}
@@ -188,8 +192,7 @@ export function AIChat() {
         <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
-      <div className="flex-shrink-0 flex gap-2 items-end">
+      <div className="flex-shrink-0 rounded-fluentLg border border-fluent-border bg-fluent-surface p-2 transition-colors duration-150 focus-within:border-fluent-accent focus-within:ring-2 focus-within:ring-fluent-accent/25">
         <textarea
           ref={inputRef}
           value={input}
@@ -198,34 +201,81 @@ export function AIChat() {
           placeholder="Pregunta sobre tu sistema… (Enter para enviar)"
           disabled={isChatLoading}
           rows={2}
-          className="flex-1 bg-fluent-surface border border-fluent-border rounded-fluentLg py-2.5 px-3 text-sm text-fluent-text placeholder:text-fluent-textMuted focus:outline-none focus:border-fluent-accent resize-none disabled:opacity-50"
+          aria-label="Mensaje para el asistente"
+          className="w-full resize-none bg-transparent px-1.5 py-1 text-sm text-fluent-text placeholder:text-fluent-textMuted focus:outline-none disabled:opacity-50"
         />
-        <button
-          onClick={handleSend}
-          disabled={!input.trim() || isChatLoading}
-          className="btn-primary h-full px-4 flex-shrink-0 flex items-center gap-2"
-        >
-          <Send size={16} />
-        </button>
+        <div className="mt-1 flex items-center justify-between gap-3 border-t border-fluent-border px-1.5 pt-2">
+          <Badge tone="neutral" className="min-w-0 max-w-[16rem]">
+            <Cpu size={11} className="flex-shrink-0" />
+            <span className="min-w-0 truncate">{settings.aiModel}</span>
+          </Badge>
+          <span className="flex flex-shrink-0 items-center gap-2">
+            <span className="hidden text-xs text-fluent-textMuted sm:inline">
+              Shift+Enter · salto de línea
+            </span>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSend}
+              disabled={!input.trim() || isChatLoading}
+            >
+              <Send size={13} />
+              Enviar
+            </Button>
+          </span>
+        </div>
       </div>
     </div>
   )
 }
 
+function Avatar({ isUser }: { isUser: boolean }) {
+  return (
+    <div
+      className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full ${
+        isUser ? 'bg-fluent-card text-fluent-textMuted' : 'bg-fluent-accent text-fluent-onAccent'
+      }`}
+    >
+      {isUser ? <User size={14} /> : <Bot size={14} />}
+    </div>
+  )
+}
+
+// The model answers with **bold** markers; render them instead of raw asterisks.
+function renderEmphasis(text: string) {
+  return text.split('**').map((part, i) =>
+    i % 2 === 1 ? (
+      <strong key={i} className="font-semibold">{part}</strong>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  )
+}
+
 function ChatBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'user'
+  const isAnalysis = !isUser && message.content.startsWith(ANALYSIS_HEADING)
+  const body = isAnalysis ? message.content.slice(ANALYSIS_HEADING.length).trimStart() : message.content
   return (
-    <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`}>
-      <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
-        isUser ? 'bg-fluent-card' : 'bg-fluent-accent'
-      }`}>
-        {isUser ? <User size={14} /> : <Bot size={14} className="text-white" />}
-      </div>
-      <div className={`card max-w-2xl ${isUser ? 'bg-fluent-accent/20' : ''}`}>
-        <pre className="text-sm text-fluent-text whitespace-pre-wrap font-sans leading-relaxed">
-          {message.content}
+    <div className={`flex gap-2.5 ${isUser ? 'flex-row-reverse' : ''}`}>
+      <Avatar isUser={isUser} />
+      <div
+        className={`min-w-0 max-w-2xl rounded-fluentLg border px-3 py-2.5 ${
+          isUser
+            ? 'border-fluent-accent/20 bg-fluent-accent/10'
+            : 'border-fluent-border bg-fluent-surface'
+        }`}
+      >
+        {isAnalysis && (
+          <p className="mb-2 flex items-center gap-1.5 border-b border-fluent-border pb-2 text-xs font-semibold text-fluent-text">
+            <BarChart3 size={13} className="shrink-0 text-fluent-accent" />
+            Análisis del sistema
+          </p>
+        )}
+        <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-fluent-text">
+          {renderEmphasis(body)}
         </pre>
-        <p className="text-xs text-fluent-textMuted mt-2">
+        <p className={`mt-1.5 text-xs text-fluent-textMuted ${isUser ? 'text-right' : ''}`}>
           {new Date(message.timestamp).toLocaleTimeString()}
         </p>
       </div>

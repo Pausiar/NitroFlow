@@ -1,7 +1,27 @@
 import { useState, useEffect } from 'react'
 import { useAppStore } from '../../store/app.store'
-import { RefreshCw, Rocket, AlertTriangle, CheckCircle } from 'lucide-react'
+import { RefreshCw, Rocket, AlertTriangle, CheckCircle, MinusCircle, Search } from 'lucide-react'
 import type { StartupEntry } from '../../../../shared/types'
+import { PageHeader } from '../ui/PageHeader'
+import { Button } from '../ui/Button'
+import { Switch } from '../ui/Switch'
+import { TextField } from '../ui/TextField'
+import { Badge } from '../ui/Badge'
+import { EmptyState } from '../ui/EmptyState'
+
+const IMPACT_TONE: Record<StartupEntry['impact'], 'error' | 'warning' | 'success' | 'neutral'> = {
+  High: 'error',
+  Medium: 'warning',
+  Low: 'success',
+  Unknown: 'neutral'
+}
+
+const IMPACT_LABEL: Record<StartupEntry['impact'], string> = {
+  High: 'Alto impacto',
+  Medium: 'Impacto medio',
+  Low: 'Bajo impacto',
+  Unknown: 'Desconocido'
+}
 
 export function Startup() {
   const { startupEntries, setStartupEntries, addNotification, setLoading, loading, requestConfirm } = useAppStore()
@@ -51,111 +71,104 @@ export function Startup() {
       e.publisher.toLowerCase().includes(filter.toLowerCase())
   )
 
-  const impactColor = {
-    High: 'text-fluent-error',
-    Medium: 'text-fluent-warning',
-    Low: 'text-fluent-success',
-    Unknown: 'text-fluent-textMuted'
-  }
-
-  const impactLabel = {
-    High: 'Alto impacto',
-    Medium: 'Impacto medio',
-    Low: 'Bajo impacto',
-    Unknown: 'Desconocido'
-  }
-
   const highImpactEnabled = filtered.filter((e) => e.enabled && e.impact === 'High').length
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-fluent-text">Administrador de inicio</h1>
-          <p className="text-fluent-textMuted text-sm mt-1">
-            Controla qué programas se inician automáticamente con Windows
-          </p>
-        </div>
-        <button onClick={loadEntries} disabled={isLoading} className="btn-secondary flex items-center gap-2">
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-          Actualizar
-        </button>
-      </div>
+      <PageHeader
+        title="Administrador de inicio"
+        description="Controla qué programas se inician automáticamente con Windows"
+        actions={
+          <Button variant="secondary" onClick={loadEntries} disabled={isLoading}>
+            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+            Actualizar
+          </Button>
+        }
+      />
 
-      {/* Info banner */}
       {highImpactEnabled > 0 && (
-        <div className="flex items-start gap-3 bg-orange-500/10 border border-orange-500/30 rounded-fluentLg p-3">
-          <AlertTriangle size={16} className="text-orange-400 flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-orange-300">
-            Tienes <strong>{highImpactEnabled} programa(s) de alto impacto</strong> habilitados en el inicio.
-            Deshabilitarlos puede mejorar significativamente el tiempo de arranque.
-          </p>
+        <div className="flex items-start gap-2.5 rounded-fluent border-l-2 border-fluent-warning bg-fluent-warning/10 px-3 py-2.5">
+          <AlertTriangle size={15} className="mt-0.5 flex-shrink-0 text-fluent-warning" />
+          <div className="space-y-0.5 text-xs text-fluent-warning">
+            <p>
+              Tienes <strong className="font-semibold">{highImpactEnabled} programa(s) de alto impacto</strong> habilitados en el inicio.
+            </p>
+            <p>Deshabilitarlos puede mejorar significativamente el tiempo de arranque.</p>
+          </div>
         </div>
       )}
 
-      {/* Search */}
-      <input
-        type="text"
-        placeholder="Buscar programas…"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        className="w-full bg-fluent-surface border border-fluent-border rounded-fluent py-2 px-3 text-sm text-fluent-text placeholder:text-fluent-textMuted focus:outline-none focus:border-fluent-accent"
-      />
-
-      <div className="space-y-2">
-        {filtered.length === 0 && (
-          <div className="card text-center py-12">
-            <Rocket size={40} className="mx-auto text-fluent-textMuted mb-3" />
-            <p className="text-fluent-textMuted text-sm">
-              {isLoading ? 'Cargando…' : 'No hay entradas de inicio'}
-            </p>
-          </div>
-        )}
-
-        {filtered.map((entry) => (
-          <div key={entry.id} className="card flex items-center gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-medium text-sm text-fluent-text">{entry.name}</span>
-                <span className={`text-xs font-medium ${impactColor[entry.impact]}`}>
-                  {impactLabel[entry.impact]}
-                </span>
-                <span className="text-xs text-fluent-textMuted bg-fluent-surface px-1.5 py-0.5 rounded">
-                  {entry.location}
-                </span>
-              </div>
-              {entry.publisher && (
-                <p className="text-xs text-fluent-textMuted mt-0.5">{entry.publisher}</p>
-              )}
-              {entry.command && (
-                <p className="text-xs text-fluent-textMuted mt-0.5 font-mono truncate max-w-xl">
-                  {entry.command}
-                </p>
-              )}
-            </div>
-
-            <div className="flex items-center gap-3 flex-shrink-0">
-              <span className={`flex items-center gap-1 text-xs ${entry.enabled ? 'text-fluent-success' : 'text-fluent-textMuted'}`}>
-                <CheckCircle size={12} />
-                {entry.enabled ? 'Habilitado' : 'Deshabilitado'}
-              </span>
-              {/* Toggle switch */}
-              <button
-                onClick={() => handleToggle(entry.id, !entry.enabled)}
-                className={`relative w-10 h-6 rounded-full transition-colors duration-200 overflow-hidden ${
-                  entry.enabled ? 'bg-fluent-accent' : 'bg-fluent-border'
-                }`}
-              >
-                <span
-                  className={`absolute top-1 left-0 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${
-                    entry.enabled ? 'translate-x-5' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-        ))}
+      <div className="max-w-sm">
+        <TextField
+          icon={Search}
+          type="text"
+          placeholder="Buscar programas…"
+          aria-label="Buscar programas de inicio"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
       </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={Rocket}
+          title={
+            isLoading
+              ? 'Cargando…'
+              : filter
+                ? 'Ningún programa coincide con la búsqueda'
+                : 'No hay entradas de inicio'
+          }
+          description={filter ? `No hay resultados para "${filter}".` : undefined}
+        />
+      ) : (
+        <div className="divide-y divide-fluent-border overflow-hidden rounded-fluentLg border border-fluent-border bg-fluent-surface">
+          {filtered.map((entry) => (
+            <div
+              key={entry.id}
+              className="flex items-center gap-4 px-3 py-2.5 transition-colors duration-150 hover:bg-fluent-card/60"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium text-fluent-text">{entry.name}</span>
+                  <Badge tone={IMPACT_TONE[entry.impact]} className="flex-shrink-0">
+                    {IMPACT_LABEL[entry.impact]}
+                  </Badge>
+                  <Badge tone="neutral" className="flex-shrink-0">
+                    {entry.location}
+                  </Badge>
+                </div>
+                {(entry.publisher || entry.command) && (
+                  <div className="mt-0.5 flex items-center gap-2 text-xs text-fluent-textMuted">
+                    {entry.publisher && <span className="flex-shrink-0">{entry.publisher}</span>}
+                    {entry.command && (
+                      <span className="truncate font-mono" title={entry.command}>
+                        {entry.command}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-shrink-0 items-center gap-3">
+                <span
+                  className={`flex items-center gap-1 text-xs ${
+                    entry.enabled ? 'text-fluent-success' : 'text-fluent-textMuted'
+                  }`}
+                >
+                  {entry.enabled ? <CheckCircle size={12} /> : <MinusCircle size={12} />}
+                  {entry.enabled ? 'Habilitado' : 'Deshabilitado'}
+                </span>
+                <Switch
+                  checked={entry.enabled}
+                  onChange={(next) => handleToggle(entry.id, next)}
+                  label={`Habilitar ${entry.name} en el inicio`}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

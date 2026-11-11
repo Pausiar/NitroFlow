@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Info, ShieldAlert, X } from 'lucide-react'
+import { AlertTriangle, Info, ShieldAlert, X, Loader2 } from 'lucide-react'
 import { useAppStore } from '../../store/app.store'
+import { Button, IconButton } from '../ui/Button'
 
 /**
  * Global, NitroFlow-styled confirmation modal.
@@ -14,16 +15,21 @@ export function ConfirmDialog() {
   const confirmDialog = useAppStore((s) => s.confirmDialog)
   const resolveConfirm = useAppStore((s) => s.resolveConfirm)
   const [working, setWorking] = useState(false)
-  const confirmBtnRef = useRef<HTMLButtonElement>(null)
+  const confirmBtnRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
 
   // Reset the loading state whenever a new dialog opens.
   useEffect(() => {
     setWorking(false)
     if (confirmDialog) {
-      // Move focus to the primary action for keyboard users.
-      const t = setTimeout(() => confirmBtnRef.current?.focus(), 0)
-      return () => clearTimeout(t)
+      const previous = document.activeElement as HTMLElement | null
+      // Move focus to the primary action for keyboard users. The kit Button does
+      // not forward refs, so reach the real button through its wrapper.
+      const t = setTimeout(() => confirmBtnRef.current?.querySelector('button')?.focus(), 0)
+      return () => {
+        clearTimeout(t)
+        previous?.focus()
+      }
     }
     return undefined
   }, [confirmDialog])
@@ -63,17 +69,15 @@ export function ConfirmDialog() {
   const { title, description, confirmLabel, cancelLabel, variant = 'info' } = confirmDialog
 
   const accent = {
-    danger: { ring: 'border-red-500/40', icon: 'text-red-400 bg-red-500/15', Icon: ShieldAlert },
-    warning: { ring: 'border-yellow-500/40', icon: 'text-yellow-400 bg-yellow-500/15', Icon: AlertTriangle },
-    info: { ring: 'border-fluent-accent/40', icon: 'text-fluent-accent bg-fluent-accent/15', Icon: Info }
+    danger: { ring: 'border-fluent-error/30', icon: 'text-fluent-error bg-fluent-error/10', Icon: ShieldAlert },
+    warning: { ring: 'border-fluent-warning/30', icon: 'text-fluent-warning bg-fluent-warning/10', Icon: AlertTriangle },
+    info: { ring: 'border-fluent-accent/30', icon: 'text-fluent-accent bg-fluent-accent/10', Icon: Info }
   }[variant]
 
-  const confirmBtnClass =
-    variant === 'danger'
-      ? 'btn-danger'
-      : variant === 'warning'
-        ? 'bg-yellow-500 hover:bg-yellow-400 text-black font-medium px-4 py-2 rounded-fluent transition-colors duration-150'
-        : 'btn-primary'
+  const confirmVariant = variant === 'danger' ? 'danger' : 'primary'
+  // The kit has no warning variant, so tint the primary button instead.
+  const confirmClass =
+    variant === 'warning' ? 'border-transparent bg-fluent-warning hover:bg-fluent-warning/85' : ''
 
   const handleConfirm = () => {
     setWorking(true)
@@ -85,7 +89,7 @@ export function ConfirmDialog() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-fluent-bg/80 p-4 animate-fade-in"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) resolveConfirm(false)
       }}
@@ -96,51 +100,48 @@ export function ConfirmDialog() {
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby={description ? 'confirm-desc' : undefined}
-        className={`relative w-full max-w-md mx-4 bg-fluent-card border ${accent.ring} rounded-fluentLg shadow-2xl shadow-black/50 p-5`}
+        className={`titlebar-no-drag w-full max-w-md overflow-hidden rounded-fluentLg border ${accent.ring} bg-fluent-surface shadow-fluentLg`}
       >
-        <button
-          aria-label="Cerrar"
-          onClick={() => resolveConfirm(false)}
-          className="absolute top-3 right-3 text-fluent-textMuted hover:text-fluent-text titlebar-no-drag"
-        >
-          <X size={18} />
-        </button>
-
-        <div className="flex items-start gap-3">
-          <div className={`p-2 rounded-fluent shrink-0 ${accent.icon}`}>
-            <Icon size={22} />
-          </div>
-          <div className="min-w-0">
-            <h2 id="confirm-title" className="text-lg font-semibold text-fluent-text">
+        <div className="flex items-start gap-3 p-5">
+          <span
+            className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-fluent ${accent.icon}`}
+          >
+            <Icon size={18} />
+          </span>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h2 id="confirm-title" className="text-base font-semibold leading-snug text-fluent-text">
               {title}
             </h2>
             {description && (
-              <p id="confirm-desc" className="text-sm text-fluent-textMuted mt-1 leading-relaxed">
+              <p id="confirm-desc" className="mt-1 text-sm leading-relaxed text-fluent-textMuted">
                 {description}
               </p>
             )}
           </div>
+          <IconButton
+            label="Cerrar"
+            onClick={() => resolveConfirm(false)}
+            className="-mr-1 -mt-1 flex-shrink-0"
+          >
+            <X size={16} />
+          </IconButton>
         </div>
 
-        <div className="flex justify-end gap-2 mt-6">
-          <button
-            onClick={() => resolveConfirm(false)}
-            disabled={working}
-            className="btn-secondary"
-          >
+        <div className="flex items-center justify-end gap-2 border-t border-fluent-border bg-fluent-card px-5 py-3">
+          <Button onClick={() => resolveConfirm(false)} disabled={working}>
             {cancelLabel ?? 'Cancelar'}
-          </button>
-          <button
-            ref={confirmBtnRef}
-            onClick={handleConfirm}
-            disabled={working}
-            className={`${confirmBtnClass} flex items-center gap-2 disabled:opacity-60`}
-          >
-            {working && (
-              <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            )}
-            {confirmLabel ?? 'Aceptar'}
-          </button>
+          </Button>
+          <div ref={confirmBtnRef}>
+            <Button
+              variant={confirmVariant}
+              className={confirmClass}
+              onClick={handleConfirm}
+              disabled={working}
+            >
+              {working && <Loader2 size={14} className="animate-spin" />}
+              {confirmLabel ?? 'Aceptar'}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

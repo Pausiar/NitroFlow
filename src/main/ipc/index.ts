@@ -16,6 +16,8 @@ import { AuthService } from '../services/auth'
 import { AutoOptimizerService } from '../services/auto-optimizer'
 import { ProOptimizerService } from '../services/pro-optimizer'
 import { UpdateService } from '../services/update-service'
+import { rustCore } from '../services/rust-core'
+import type { RustMethod } from '../services/rust-core'
 
 export interface IpcDependencies {
   /** The single monitor instance owned by the main process (also pushes live metrics). */
@@ -37,6 +39,23 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 const isStringArray = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'string')
+/** network_probe payload: a non-empty list of {host, port} targets. */
+const isHostList = (v: unknown): v is Array<{ host: string; port: number }> =>
+  Array.isArray(v) &&
+  v.length > 0 &&
+  v.every(
+    (h) =>
+      isRecord(h) &&
+      typeof h.host === 'string' &&
+      h.host.trim().length > 0 &&
+      typeof h.port === 'number' &&
+      Number.isInteger(h.port) &&
+      h.port >= 1 &&
+      h.port <= 65535
+  )
+/** Optional absolute/relative path argument (disk_benchmark, cleanup_scan). */
+const isOptionalPath = (v: unknown): boolean =>
+  v === undefined || (typeof v === 'string' && v.length > 0)
 
 /** Sends an event to every open window, skipping ones that are already destroyed. */
 function broadcast(channel: string, payload?: unknown): void {
@@ -82,7 +101,10 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
       case 'service':
         return processManager.setServiceState(payload.name, payload.action)
       case 'optimizer':
-        return optimizerService.applyMode(payload.mode)
+        // Entries recorded before snapshots existed fall back to the old preset.
+        return payload.snapshot
+          ? optimizerService.restoreSnapshot(payload.snapshot)
+          : optimizerService.applyMode(payload.mode)
       case 'proService':
       case 'proTweak':
         return proOptimizer.undo(payload)
@@ -154,16 +176,22 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
     const name = payload.name
     const action = payload.action as ServiceAction
     try {
+      // Snapshot before touching the service: undo must restore the previous
+      // start type and running state, not guess them from the action.
+      const previous = await processManager.getServiceState(name)
       const result = await processManager.setServiceState(name, action)
       if (result.success) {
-        // start <-> stop can be reverted; "disable" would need the previous
-        // start type, which is not captured, so it stays irreversible.
-        const undo: UndoPayload | undefined =
-          action === 'disable' ? undefined : { kind: 'service', name, action: action === 'start' ? 'stop' : 'start' }
+        const undo: UndoPayload | undefined = previous
+          ? { kind: 'proService', name, startMode: previous.startMode, running: previous.running }
+          : action === 'disable'
+            ? undefined
+            : { kind: 'service', name, action: action === 'start' ? 'stop' : 'start' }
         recordAction({
           type: 'service',
           description: `Servicio "${name}": ${action}`,
-          details: `Se ejecutó la acción "${action}" en el servicio "${name}"`,
+          details: previous
+            ? `Se ejecutó "${action}" en "${name}". Antes: inicio ${previous.startMode}, ${previous.running ? 'en ejecución' : 'detenido'}.`
+            : `Se ejecutó la acción "${action}" en el servicio "${name}"`,
           reversible: Boolean(undo),
           undo
         })
@@ -347,7 +375,10 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
           description: `Modo de rendimiento: ${newMode}`,
           details: `Se activó el modo "${newMode}" en el optimizador de rendimiento`,
           reversible: previousMode !== newMode,
-          undo: previousMode !== newMode ? { kind: 'optimizer', mode: previousMode } : undefined
+          undo:
+            previousMode !== newMode
+              ? { kind: 'optimizer', mode: previousMode, snapshot: result.snapshot }
+              : undefined
         })
         notify('success', `Modo "${newMode}" activado correctamente`)
       }
@@ -483,6 +514,73 @@ export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
 
   ipcMain.handle(IPC_CHANNELS.LOGOUT_LICENSE, () => {
     return authService.logout()
+  })
+
+  // ── Rust core sidecar ────────────────────────────
+  // Progressive backend migration: these channels talk to nitroflow-core.
+  // rustCore.request never throws for a missing binary (it resolves with
+  // {available:false,error:"core_missing"}); any other failure is converted
+  // into a safe envelope here so IPC never rejects.
+  const rustCall = async (
+    method: RustMethod,
+    params: Record<string, unknown> = {}
+  ): Promise<unknown> => {
+    try {
+      return await rustCore.request(method, params)
+    } catch (err) {
+      log.error(`RUST ${method} error:`, err)
+      return { available: false, error: err instanceof Error ? err.message : String(err) }
+    }
+  }
+
+  ipcMain.handle(IPC_CHANNELS.RUST_STATUS, () => rustCore.status())
+
+  ipcMain.handle(IPC_CHANNELS.RUST_SYSTEM_INFO, () => rustCall('system_info'))
+
+  ipcMain.handle(IPC_CHANNELS.RUST_MEMORY_INFO, () => rustCall('memory_info'))
+
+  ipcMain.handle(IPC_CHANNELS.RUST_PURGE_STANDBY, (_event, payload: unknown) => {
+    // No parameters: anything other than an absent/empty record is rejected.
+    if (payload !== undefined && payload !== null && !isRecord(payload)) {
+      return { success: false, error: 'Petición inválida' }
+    }
+    return rustCall('purge_standby')
+  })
+
+  ipcMain.handle(IPC_CHANNELS.RUST_NETWORK_PROBE, (_event, payload: unknown) => {
+    if (!isRecord(payload) || !isHostList(payload.hosts)) {
+      return { success: false, error: 'Petición inválida' }
+    }
+    return rustCall('network_probe', { hosts: payload.hosts })
+  })
+
+  ipcMain.handle(IPC_CHANNELS.RUST_DISK_BENCHMARK, (_event, payload: unknown) => {
+    if (
+      !isRecord(payload) ||
+      typeof payload.sizeMb !== 'number' ||
+      !Number.isInteger(payload.sizeMb) ||
+      payload.sizeMb < 1 ||
+      payload.sizeMb > 512 ||
+      !isOptionalPath(payload.path)
+    ) {
+      return { success: false, error: 'Petición inválida' }
+    }
+    const params: Record<string, unknown> = { sizeMb: payload.sizeMb }
+    if (typeof payload.path === 'string') params.path = payload.path
+    return rustCall('disk_benchmark', params)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.RUST_STARTUP_LIST, () => rustCall('startup_list'))
+
+  ipcMain.handle(IPC_CHANNELS.RUST_CLEANUP_SCAN, (_event, payload: unknown) => {
+    if (payload !== undefined && payload !== null && !isRecord(payload)) {
+      return { success: false, error: 'Petición inválida' }
+    }
+    const target = isRecord(payload) ? payload.path : undefined
+    if (!isOptionalPath(target)) {
+      return { success: false, error: 'Petición inválida' }
+    }
+    return rustCall('cleanup_scan', typeof target === 'string' ? { path: target } : {})
   })
 
   return { autoOptimizer, updateService }

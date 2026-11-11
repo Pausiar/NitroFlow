@@ -1,34 +1,37 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: ['./src/renderer/**/*.{ts,tsx,html}'],
   theme: {
     extend: {
       colors: {
+        // Channel triplets + <alpha-value> keep `bg-fluent-accent/20` working in both themes.
         fluent: {
-          bg: '#1c1c1e',
-          surface: '#2c2c2e',
-          card: '#3a3a3c',
-          border: '#48484a',
-          accent: '#0078d4',
-          accentHover: '#1084d8',
-          text: '#ffffff',
-          textMuted: '#aeaeb2',
-          success: '#30d158',
-          warning: '#ffd60a',
-          error: '#ff453a',
-          info: '#64d2ff'
+          bg: 'rgb(var(--nf-bg) / <alpha-value>)',
+          surface: 'rgb(var(--nf-surface) / <alpha-value>)',
+          card: 'rgb(var(--nf-surface-2) / <alpha-value>)',
+          border: 'rgb(var(--nf-border) / <alpha-value>)',
+          accent: 'rgb(var(--nf-accent) / <alpha-value>)',
+          accentHover: 'rgb(var(--nf-accent-hover) / <alpha-value>)',
+          onAccent: 'rgb(var(--nf-on-accent) / <alpha-value>)',
+          text: 'rgb(var(--nf-text) / <alpha-value>)',
+          textMuted: 'rgb(var(--nf-text-muted) / <alpha-value>)',
+          success: 'rgb(var(--nf-success) / <alpha-value>)',
+          warning: 'rgb(var(--nf-warning) / <alpha-value>)',
+          error: 'rgb(var(--nf-error) / <alpha-value>)',
+          info: 'rgb(var(--nf-accent) / <alpha-value>)'
         }
       },
       fontFamily: {
-        sans: ['Segoe UI', 'system-ui', 'sans-serif']
+        sans: ['var(--nf-font-sans)']
       },
       borderRadius: {
-        fluent: '8px',
-        fluentLg: '12px'
+        fluent: 'var(--nf-radius)',
+        fluentLg: 'var(--nf-radius-lg)'
       },
       boxShadow: {
-        fluent: '0 2px 8px rgba(0,0,0,0.4)',
-        fluentLg: '0 4px 20px rgba(0,0,0,0.5)'
+        fluent: 'var(--nf-shadow)',
+        fluentLg: 'var(--nf-shadow-lg)'
       }
     }
   },

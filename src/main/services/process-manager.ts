@@ -169,12 +169,32 @@ export class ProcessManager {
     }
   }
 
+  /** Start type and running state before a change, so undo restores exactly that state. */
+  async getServiceState(name: string): Promise<{ startMode: string; running: boolean } | null> {
+    if (process.platform !== 'win32') return null
+    const safeName = name.replace(/[^a-zA-Z0-9_\-.]/g, '')
+    if (!safeName || safeName !== name) return null
+    try {
+      const { stdout } = await this.ps(
+        `$s = Get-CimInstance Win32_Service -Filter "Name='${safeName}'" -ErrorAction SilentlyContinue
+         if ($s) { [PSCustomObject]@{ startMode = $s.StartMode; state = $s.State } | ConvertTo-Json -Compress }`,
+        15000
+      )
+      if (!stdout) return null
+      const parsed = JSON.parse(stdout) as { startMode?: string; state?: string }
+      return { startMode: String(parsed.startMode ?? 'Manual'), running: parsed.state === 'Running' }
+    } catch (err) {
+      log.warn('getServiceState error:', err)
+      return null
+    }
+  }
+
   async setServiceState(
     name: string,
     action: 'start' | 'stop' | 'disable'
   ): Promise<{ success: boolean; error?: string }> {
     if (process.platform !== 'win32') {
-      return { success: true }
+      return { success: false, error: 'Los cambios de servicios solo están disponibles en Windows' }
     }
     if (typeof name !== 'string' || !['start', 'stop', 'disable'].includes(action)) {
       return { success: false, error: 'Petición de servicio inválida' }

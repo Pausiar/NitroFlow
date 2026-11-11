@@ -1,19 +1,35 @@
 import { useEffect } from 'react'
 import { useAppStore } from '../store/app.store'
-import type { UpdateStatus } from '../../../shared/types'
+import type {
+  UpdateStatus,
+  RustResult,
+  RustSystemInfo,
+  RustMemoryInfo,
+  RustPurgeStandby,
+  RustNetworkProbe,
+  RustDiskBenchmark,
+  RustStartupEntry,
+  RustCleanupCategory,
+  RustProbeHost
+} from '../../../shared/types'
 import { Layout } from './Layout/Layout'
 import { Dashboard } from './Dashboard/Dashboard'
-import { Cleanup } from './Cleanup/Cleanup'
+import { CleanupSection } from './Cleanup/CleanupSection'
 import { Processes } from './Processes/Processes'
-import { Registry } from './Registry/Registry'
 import { Startup } from './Startup/Startup'
 import { AIChat } from './AI/AIChat'
-import { Optimizer } from './Optimizer/Optimizer'
-import { ProOptimizer } from './ProOptimizer/ProOptimizer'
+import { OptimizerSection } from './Optimizer/OptimizerSection'
 import { Settings } from './Settings/Settings'
 import { History } from './Layout/History'
+import { GamingCenter } from './Centers/Gaming'
+import { WindowsTweaksCenter } from './Centers/WindowsTweaks'
+import { ProcessesAdvancedCenter } from './Centers/ProcessesAdvanced'
+import { HardwareCenter } from './Centers/Hardware'
+import { MemoryCenter } from './Centers/Memory'
+import { NetworkCenter } from './Centers/Network'
+import { BenchmarkCenter } from './Centers/Benchmark'
+import { LatencyCenter } from './Centers/Latency'
 import { NotificationStack } from './Layout/NotificationStack'
-import { License } from './License/License'
 import { ConfirmDialog } from './Layout/ConfirmDialog'
 
 declare global {
@@ -58,6 +74,21 @@ declare global {
       logoutLicense: () => Promise<unknown>
       onActionComplete: (cb: (a: unknown) => void) => () => void
       onNotification: (cb: (n: unknown) => void) => () => void
+      rust: {
+        status: () => Promise<{
+          available: boolean
+          version: string | null
+          path: string
+          error?: string
+        }>
+        systemInfo: () => Promise<RustResult<RustSystemInfo>>
+        memoryInfo: () => Promise<RustResult<RustMemoryInfo>>
+        purgeStandby: () => Promise<RustResult<RustPurgeStandby>>
+        networkProbe: (hosts: RustProbeHost[]) => Promise<RustResult<RustNetworkProbe[]>>
+        diskBenchmark: (sizeMb: number, path?: string) => Promise<RustResult<RustDiskBenchmark>>
+        startupList: () => Promise<RustResult<RustStartupEntry[]>>
+        cleanupScan: (path?: string) => Promise<RustResult<RustCleanupCategory[]>>
+      }
     }
   }
 }
@@ -67,22 +98,8 @@ export function App() {
 
   useEffect(() => {
     // Load initial settings
-    window.electronAPI?.getSettings().then(async (s) => {
-      if (!s) return
-
-      const settings = s as { licenseToken?: string }
-      setSettings(s as never)
-
-      if (settings.licenseToken) {
-        const status = await window.electronAPI?.verifyLicense(settings.licenseToken)
-        const refreshed = await window.electronAPI?.getSettings()
-        if (refreshed) setSettings(refreshed as never)
-
-        const result = status as { success?: boolean; error?: string } | null
-        if (result && !result.success) {
-          addNotification({ type: 'warning', message: result.error ?? 'Licencia caducada' })
-        }
-      }
+    window.electronAPI?.getSettings().then((s) => {
+      if (s) setSettings(s as never)
     })
 
     // Subscribe to live metrics
@@ -129,16 +146,21 @@ export function App() {
       <NotificationStack />
       <ConfirmDialog />
       {currentPage === 'dashboard' && <Dashboard />}
-      {currentPage === 'cleanup' && <Cleanup />}
+      {currentPage === 'cleanup' && <CleanupSection />}
       {currentPage === 'processes' && <Processes />}
-      {currentPage === 'registry' && <Registry />}
       {currentPage === 'startup' && <Startup />}
       {currentPage === 'ai' && <AIChat />}
-      {currentPage === 'optimizer' && <Optimizer />}
-      {currentPage === 'pro' && <ProOptimizer />}
+      {currentPage === 'optimizer' && <OptimizerSection />}
       {currentPage === 'settings' && <Settings />}
       {currentPage === 'history' && <History />}
-      {currentPage === 'license' && <License />}
+      {currentPage === 'gaming' && <GamingCenter />}
+      {currentPage === 'tweaks' && <WindowsTweaksCenter />}
+      {currentPage === 'processes-pro' && <ProcessesAdvancedCenter />}
+      {currentPage === 'hardware' && <HardwareCenter />}
+      {currentPage === 'memory' && <MemoryCenter />}
+      {currentPage === 'network' && <NetworkCenter />}
+      {currentPage === 'benchmark' && <BenchmarkCenter />}
+      {currentPage === 'latency' && <LatencyCenter />}
     </Layout>
   )
 }

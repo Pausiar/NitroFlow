@@ -1,61 +1,63 @@
 import { useAppStore } from '../../store/app.store'
-import { Trash2, Database, Rocket, Bot, Zap } from 'lucide-react'
+import type { Page } from '../../store/app.store'
+import { Trash2, Rocket, Bot, Zap } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+
+const ACTIONS: { icon: LucideIcon; label: string; desc: string; page: Page }[] = [
+  {
+    icon: Trash2,
+    label: 'Limpiar sistema',
+    desc: 'Archivos temporales y caché',
+    page: 'cleanup'
+  },
+  {
+    icon: Zap,
+    label: 'Optimizar sistema',
+    desc: 'Rendimiento y ajustes avanzados',
+    page: 'optimizer'
+  },
+  {
+    icon: Rocket,
+    label: 'Gestionar inicio',
+    desc: 'Programas en arranque',
+    page: 'startup'
+  },
+  {
+    icon: Bot,
+    label: 'Diagnóstico IA',
+    desc: 'Análisis inteligente',
+    page: 'ai'
+  }
+]
 
 export function QuickActions() {
   const { setPage } = useAppStore()
 
-  const actions = [
-    {
-      icon: Trash2,
-      label: 'Limpiar sistema',
-      desc: 'Archivos temporales y caché',
-      page: 'cleanup' as const,
-      color: 'text-orange-400'
-    },
-    {
-      icon: Database,
-      label: 'Optimizar registro',
-      desc: 'Entradas huérfanas',
-      page: 'registry' as const,
-      color: 'text-purple-400'
-    },
-    {
-      icon: Rocket,
-      label: 'Gestionar inicio',
-      desc: 'Programas en arranque',
-      page: 'startup' as const,
-      color: 'text-blue-400'
-    },
-    {
-      icon: Bot,
-      label: 'Diagnóstico IA',
-      desc: 'Análisis inteligente',
-      page: 'ai' as const,
-      color: 'text-green-400'
-    }
-  ]
-
   return (
-    <div className="card">
-      <div className="flex items-center gap-2 mb-4">
-        <Zap size={16} className="text-fluent-accent" />
-        <h3 className="text-sm font-semibold text-fluent-textMuted uppercase tracking-wide">
-          Acciones rápidas
-        </h3>
-      </div>
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        {actions.map(({ icon: Icon, label, desc, page, color }) => (
+    <section>
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-fluent-textMuted">
+        Acciones rápidas
+      </h2>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {ACTIONS.map(({ icon: Icon, label, desc, page }) => (
           <button
             key={page}
+            type="button"
             onClick={() => setPage(page)}
-            className="flex flex-col items-center gap-2 p-4 bg-fluent-surface hover:bg-fluent-border rounded-fluentLg transition-colors text-center"
+            className="group flex items-center gap-3 rounded-fluent border border-fluent-border bg-fluent-surface px-3 py-2.5 text-left transition-colors duration-150 hover:bg-fluent-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fluent-accent/50"
           >
-            <Icon size={22} className={color} />
-            <span className="text-sm font-medium text-fluent-text">{label}</span>
-            <span className="text-xs text-fluent-textMuted">{desc}</span>
+            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-fluent bg-fluent-card text-fluent-textMuted transition-colors duration-150 group-hover:bg-fluent-accent/10 group-hover:text-fluent-accent">
+              <Icon size={16} strokeWidth={1.75} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-fluent-text">{label}</span>
+              <span className="block truncate text-xs text-fluent-textMuted" title={desc}>
+                {desc}
+              </span>
+            </span>
           </button>
         ))}
       </div>
-    </div>
+    </section>
   )
 }

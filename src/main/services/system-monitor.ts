@@ -8,6 +8,12 @@ const HISTORY_SIZE = 60 // Keep last 60 data points
 const DISK_CACHE_MS = 30_000
 /** Two CPU samples closer than this give a noisy delta, so the last value is reused. */
 const MIN_CPU_SAMPLE_MS = 500
+/** Interface counters cost a PowerShell query, so they refresh slower than the metrics tick. */
+const NETWORK_CACHE_MS = 5_000
+/** Virtual and tunnel adapters report traffic that is not the user's connection. */
+const VIRTUAL_ADAPTER = /isatap|teredo|loopback|virtual|wi-fi direct|wan miniport|bluetooth|hyper-v|vethernet|pseudo|tunnel/i
+
+const NO_NETWORK: NetworkMetrics = { uploadKBs: 0, downloadKBs: 0, adapter: '', available: false }
 
 interface CpuTimes {
   idle: number
@@ -31,6 +37,9 @@ export class SystemMonitor {
 
   private diskCache: { at: number; data: DiskMetrics[] } | null = null
   private diskPromise: Promise<DiskMetrics[]> | null = null
+
+  private networkCache: { at: number; data: NetworkMetrics } | null = null
+  private networkPromise: Promise<NetworkMetrics> | null = null
 
   /**
    * Start continuous monitoring, calling `callback` every `intervalMs`.
@@ -240,7 +249,57 @@ export class SystemMonitor {
   }
 
   private async getNetwork(): Promise<NetworkMetrics> {
-    return { uploadKBs: 0, downloadKBs: 0, adapter: 'Unknown' }
+    if (process.platform !== 'win32') return NO_NETWORK
+
+    const cached = this.networkCache
+    if (cached && Date.now() - cached.at < NETWORK_CACHE_MS) return cached.data
+
+    if (!this.networkPromise) {
+      this.networkPromise = this.queryNetwork().finally(() => {
+        this.networkPromise = null
+      })
+    }
+    return this.networkPromise
+  }
+
+  private async queryNetwork(): Promise<NetworkMetrics> {
+    try {
+      const ps = `
+        @(Get-CimInstance Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction SilentlyContinue |
+          Select-Object Name, BytesReceivedPersec, BytesSentPersec) |
+        ConvertTo-Json -Compress
+      `
+      const { stdout } = await runPowerShellResult(ps, 10000)
+      if (!stdout || stdout === 'null') return this.networkCache?.data ?? NO_NETWORK
+
+      const raw = JSON.parse(stdout)
+      const items: Record<string, unknown>[] = Array.isArray(raw) ? raw : [raw]
+      const physical = items.filter((i) => typeof i.Name === 'string' && !VIRTUAL_ADAPTER.test(i.Name))
+
+      let busiest: Record<string, unknown> | null = null
+      let busiestTotal = -1
+      for (const item of physical) {
+        const down = Number(item.BytesReceivedPersec) || 0
+        const up = Number(item.BytesSentPersec) || 0
+        if (down + up > busiestTotal) {
+          busiestTotal = down + up
+          busiest = item
+        }
+      }
+      if (!busiest) return this.networkCache?.data ?? NO_NETWORK
+
+      const data: NetworkMetrics = {
+        downloadKBs: Math.round((Number(busiest.BytesReceivedPersec) || 0) / 1024 * 10) / 10,
+        uploadKBs: Math.round((Number(busiest.BytesSentPersec) || 0) / 1024 * 10) / 10,
+        adapter: String(busiest.Name),
+        available: true
+      }
+      this.networkCache = { at: Date.now(), data }
+      return data
+    } catch (err) {
+      log.warn('getNetwork error:', err)
+      return this.networkCache?.data ?? NO_NETWORK
+    }
   }
 
   // ── Mock data for non-Windows environments (dev/test) ──
