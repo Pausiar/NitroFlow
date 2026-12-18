@@ -225,9 +225,13 @@ if (!gotSingleInstanceLock) {
           const timer = setInterval(() => {
             try {
               process.kill(childPid, 0)
-            } catch {
-              clearInterval(timer)
-              app.quit()
+            } catch (err) {
+              // EPERM only means the elevated process exists but cannot be
+              // signalled from here; ESRCH means it has really exited.
+              if ((err as NodeJS.ErrnoException).code === 'ESRCH') {
+                clearInterval(timer)
+                app.quit()
+              }
             }
           }, 2000)
           // Keep the timer referenced on purpose: this process must not exit
