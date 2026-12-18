@@ -230,7 +230,8 @@ if (!gotSingleInstanceLock) {
               app.quit()
             }
           }, 2000)
-          timer.unref?.()
+          // Keep the timer referenced on purpose: this process must not exit
+          // while the elevated window uses the Vite dev server it spawns.
           return
         }
         app.quit()
