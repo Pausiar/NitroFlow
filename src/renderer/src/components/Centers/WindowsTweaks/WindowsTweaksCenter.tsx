@@ -32,7 +32,13 @@ import type {
   ProOptimizeScanResult,
   UndoPayload
 } from '../../../../../shared/types'
-import { RISK_META, TweakCard } from './TweakCard'
+import {
+  RISK_META,
+  TweakCard,
+  getApplyLabel,
+  getRevertLabel,
+  getTweakStatus
+} from './TweakCard'
 
 type CategoryId = 'all' | 'tweak' | 'service'
 type RiskFilter = 'all' | ProOptimizeRisk
@@ -202,11 +208,11 @@ export function WindowsTweaksCenter() {
     const api = window.electronAPI
     if (!api?.applyProOptimizer) return
     const confirmed = await requestConfirm({
-      title: singleItem ? `¿Aplicar «${singleItem.title}»?` : `¿Aplicar ${ids.length} cambios?`,
+      title: singleItem ? `¿${getApplyLabel(singleItem)} «${singleItem.title}»?` : `¿Aplicar ${ids.length} cambios?`,
       description: singleItem
-        ? `${singleItem.description} Valor propuesto: ${singleItem.proposedValue}. El valor actual queda guardado en el historial para poder deshacerlo.`
-        : `Se modificarán ${ids.length} servicios o ajustes de Windows. Cada cambio guarda su valor anterior en el historial y se puede revertir.`,
-      confirmLabel: 'Aplicar',
+        ? `Estado actual: ${getTweakStatus(singleItem).label} (${singleItem.currentValue}). Después del cambio: ${singleItem.proposedValue}. El valor actual queda guardado en el historial para poder deshacerlo.`
+        : `Se modificarán ${ids.length} servicios o ajustes de Windows. Cada tarjeta indica si queda activado o desactivado, y cada cambio guarda su valor anterior en el historial.`,
+      confirmLabel: singleItem ? getApplyLabel(singleItem) : 'Aplicar',
       variant: 'warning'
     })
     if (!confirmed) return
@@ -229,13 +235,13 @@ export function WindowsTweaksCenter() {
     const api = window.electronAPI
     if (!api?.revertProOptimizer) return
     const confirmed = await requestConfirm({
-      title: singleItem ? `¿Revertir «${singleItem.title}»?` : `¿Revertir ${ids.length} cambios?`,
+      title: singleItem ? `¿${getRevertLabel(singleItem)} «${singleItem.title}»?` : `¿Revertir ${ids.length} cambios?`,
       description: singleItem
         ? singleItem.category === 'service'
-          ? 'El servicio volverá a inicio Manual y se iniciará. Para restaurar el tipo de inicio exacto que tenía antes, usa «Deshacer» en el historial.'
+          ? 'El servicio quedará activado con inicio Manual y se iniciará. Para restaurar el tipo de inicio exacto que tenía antes, usa «Deshacer» en el historial.'
           : 'Se eliminará el valor escrito por NitroFlow, de modo que Windows vuelva a su comportamiento predeterminado. Para restaurar el valor exacto anterior, usa «Deshacer» en el historial.'
-        : `Se restaurará el estado predeterminado de Windows en ${ids.length} elementos. Los servicios quedan en inicio Manual y los valores de registro escritos por NitroFlow se eliminan.`,
-      confirmLabel: 'Revertir',
+        : `Se restaurará el estado predeterminado de Windows en ${ids.length} elementos. Los servicios quedan activados en inicio Manual y los valores de registro escritos por NitroFlow se eliminan.`,
+      confirmLabel: singleItem ? getRevertLabel(singleItem) : 'Revertir',
       variant: 'warning'
     })
     if (!confirmed) return
@@ -294,7 +300,7 @@ export function WindowsTweaksCenter() {
     <div className="space-y-4">
       <PageHeader
         title="Ajustes de Windows"
-        description="Catálogo profesional completo: qué cambia cada ajuste, su explicación técnica, el efecto esperado, el riesgo y la compatibilidad. Todo se puede revertir."
+        description="Cada tarjeta muestra en todo momento si el ajuste está activado o desactivado en tu PC, y el botón indica qué hará: desactivar, activar o restaurar. Incluye explicación técnica, efecto, riesgo y compatibilidad."
         actions={
           <Button variant="secondary" onClick={() => void refresh(true)} disabled={isBusy}>
             {busy === 'scan' ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
@@ -330,7 +336,7 @@ export function WindowsTweaksCenter() {
             <CheckCircle2 size={15} />
           </span>
           <div className="min-w-0">
-            <p className="text-xs text-fluent-textMuted">Ya aplicado</p>
+            <p className="text-xs text-fluent-textMuted">Cambios aplicados</p>
             <p className="text-base font-semibold tabular-nums text-fluent-text">
               {appliedTotal} de {items.length}
             </p>
@@ -399,8 +405,8 @@ export function WindowsTweaksCenter() {
           ))}
         </div>
         <label className="flex items-center gap-2 text-xs text-fluent-textMuted">
-          <Switch checked={onlyPending} onChange={setOnlyPending} label="Mostrar solo ajustes pendientes" />
-          Solo pendientes
+          <Switch checked={onlyPending} onChange={setOnlyPending} label="Mostrar solo ajustes sin aplicar" />
+          Solo sin aplicar
         </label>
       </div>
 
@@ -426,7 +432,7 @@ export function WindowsTweaksCenter() {
         <EmptyState
           icon={SearchX}
           title="Ningún ajuste coincide con los filtros"
-          description="Prueba con otro texto, otro nivel de riesgo o desactiva «Solo pendientes»."
+          description="Prueba con otro texto, otro nivel de riesgo o desactiva «Solo sin aplicar»."
           action={
             <Button
               variant="secondary"
@@ -529,7 +535,7 @@ export function WindowsTweaksCenter() {
       {selected.length > 0 && (
         <div className="card sticky bottom-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-fluent-textMuted">
-            {pendingSelected.length} por aplicar · {appliedSelected.length} aplicados seleccionados
+            {pendingSelected.length} sin aplicar · {appliedSelected.length} aplicados (se pueden revertir)
           </p>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={() => setSelected([])} disabled={isBusy}>
@@ -538,7 +544,7 @@ export function WindowsTweaksCenter() {
             {appliedSelected.length > 0 && (
               <Button variant="secondary" onClick={() => void runRevert(appliedSelected)} disabled={isBusy}>
                 {busy === 'revert' ? <Loader2 size={14} className="animate-spin" /> : <Undo2 size={14} />}
-                Revertir ({appliedSelected.length})
+                Revertir cambios ({appliedSelected.length})
               </Button>
             )}
             <Button
@@ -547,7 +553,7 @@ export function WindowsTweaksCenter() {
               disabled={isBusy || pendingSelected.length === 0}
             >
               {busy === 'apply' ? <Loader2 size={14} className="animate-spin" /> : <Wrench size={14} />}
-              Aplicar ({pendingSelected.length})
+              Aplicar cambios ({pendingSelected.length})
             </Button>
           </div>
         </div>
@@ -564,8 +570,8 @@ export function WindowsTweaksCenter() {
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-fluent-textMuted">
               «Deshacer» restaura el valor exacto anterior (o el tipo de inicio y estado del
-              servicio). «Revertir» en cada tarjeta devuelve el valor predeterminado de Windows: no
-              son lo mismo.
+              servicio). Los botones «Desactivar», «Activar», «Restaurar» o «Revertir» de cada
+              tarjeta usan el comportamiento predeterminado de Windows: no son lo mismo.
             </p>
           </div>
         </div>

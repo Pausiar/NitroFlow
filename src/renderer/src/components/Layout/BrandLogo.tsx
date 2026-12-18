@@ -17,13 +17,19 @@ export function BrandLogo({ size = 22, compact = false }: BrandLogoProps) {
         aria-label="NitroFlow logo"
         role="img"
       >
-        {/* CSS variables only resolve in CSS properties (classes), not in SVG
-            presentation attributes like fill="...", so the mark uses Tailwind
-            fill utilities tied to the design tokens. */}
-        <rect x="2" y="2" width="28" height="28" rx="8" className="fill-fluent-accent" />
+        {/* Inline CSS properties resolve CSS variables reliably, unlike SVG
+            presentation attributes such as fill="rgb(var(--...))". */}
+        <rect
+          x="2"
+          y="2"
+          width="28"
+          height="28"
+          rx="8"
+          style={{ fill: 'rgb(var(--nf-accent, 50 103 168))' }}
+        />
         <path
           d="M10 22.5L14.5 9.5h3L13 22.5h-3zm6 0l4.5-13h3L19 22.5h-3z"
-          className="fill-fluent-onAccent"
+          style={{ fill: 'rgb(var(--nf-on-accent, 255 255 255))' }}
         />
       </svg>
 

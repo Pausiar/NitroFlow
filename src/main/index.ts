@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
 import { execFile } from 'child_process'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import log from 'electron-log'
 import { setupIpcHandlers } from './ipc'
@@ -134,10 +135,19 @@ function updateMonitoring(settings: AppSettings = SettingsService.getInstance().
   }, intervalMs)
 }
 
+function resolveWindowIcon(): string | undefined {
+  const resourcesDir = app.isPackaged
+    ? join(process.resourcesPath, 'resources')
+    : join(__dirname, '../../resources')
+  for (const name of ['icon.ico', 'icon.png']) {
+    const candidate = join(resourcesDir, name)
+    if (existsSync(candidate)) return candidate
+  }
+  return undefined
+}
+
 function createWindow(): void {
-  const iconPath = app.isPackaged
-    ? join(process.resourcesPath, 'resources', 'icon.ico')
-    : join(__dirname, '../../resources/icon.ico')
+  const iconPath = resolveWindowIcon()
 
   const win = new BrowserWindow({
     width: 1280,
@@ -154,8 +164,9 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false
     },
-    icon: iconPath
+    ...(iconPath ? { icon: iconPath } : {})
   })
+  if (iconPath && process.platform === 'win32') win.setIcon(iconPath)
   mainWindow = win
 
   win.once('ready-to-show', () => {

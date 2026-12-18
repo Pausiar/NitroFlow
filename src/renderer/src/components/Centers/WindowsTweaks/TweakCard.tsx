@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, ChevronDown, FlaskConical, Loader2, Undo2, Wrench } from 'lucide-react'
+import { CheckCircle2, ChevronDown, FlaskConical, Loader2, Play, Undo2, Wrench, XCircle } from 'lucide-react'
 import { Badge } from '../../ui/Badge'
 import { Button } from '../../ui/Button'
 import type { ProOptimizeItem } from '../../../../../shared/types'
@@ -30,6 +30,62 @@ export const RISK_META: Record<
   }
 }
 
+export interface TweakStatus {
+  label: string
+  tone: 'success' | 'neutral' | 'warning'
+  hint: string
+}
+
+/** True when applying the item turns a Windows feature off (Disable/Desactivar). */
+export function isDisableTweak(item: ProOptimizeItem): boolean {
+  return /^desactivad/i.test(item.proposedValue.trim())
+}
+
+/** Clear label for what the item does to the current Windows state. */
+export function getTweakStatus(item: ProOptimizeItem): TweakStatus {
+  if (item.state === 'unsupported') {
+    return { label: 'No disponible', tone: 'neutral', hint: 'Este elemento no existe en este equipo.' }
+  }
+
+  if (item.category === 'service') {
+    const startMode = item.currentValue.split(',')[0]?.trim() ?? ''
+    if (/deshabilitad/i.test(startMode)) {
+      return { label: 'Desactivado', tone: 'neutral', hint: 'El servicio está deshabilitado.' }
+    }
+    if (/manual/i.test(startMode)) {
+      return { label: 'Manual', tone: 'warning', hint: 'El servicio solo se inicia cuando se necesita.' }
+    }
+    return { label: 'Activado', tone: 'success', hint: 'El servicio está habilitado.' }
+  }
+
+  if (isDisableTweak(item)) {
+    return item.state === 'applied'
+      ? { label: 'Desactivado', tone: 'neutral', hint: 'La función está desactivada en Windows.' }
+      : { label: 'Activado', tone: 'success', hint: 'La función está activada en Windows.' }
+  }
+
+  const current = item.currentValue.replace(/^Valor actual:\s*/i, '').trim()
+  return {
+    label: current || 'Sin datos',
+    tone: item.state === 'applied' ? 'success' : 'neutral',
+    hint: 'Valor actual de la configuración en Windows.'
+  }
+}
+
+/** Label for the button that applies the NitroFlow change. */
+export function getApplyLabel(item: ProOptimizeItem): string {
+  if (item.category === 'service') {
+    return item.proposedValue === 'Manual' ? 'Pasar a manual' : 'Desactivar'
+  }
+  return isDisableTweak(item) ? 'Desactivar' : 'Aplicar'
+}
+
+/** Label for the button that reverts the NitroFlow change. */
+export function getRevertLabel(item: ProOptimizeItem): string {
+  if (item.category === 'service') return 'Activar'
+  return isDisableTweak(item) ? 'Activar' : 'Restaurar'
+}
+
 interface Props {
   item: ProOptimizeItem
   checked: boolean
@@ -56,9 +112,13 @@ export function TweakCard({
   const isApplied = item.state === 'applied'
   const isUnsupported = item.state === 'unsupported'
   const risk = RISK_META[item.risk]
+  const status = getTweakStatus(item)
   const running = actionId === item.id
   const inputId = `tweak-${item.id}`
   const detailsId = `tweak-details-${item.id}`
+  const applyLabel = getApplyLabel(item)
+  const revertLabel = getRevertLabel(item)
+  const currentDisplay = item.currentValue.replace(/^Valor actual:\s*/i, '').trim() || item.currentValue
 
   return (
     <div
@@ -91,29 +151,38 @@ export function TweakCard({
             >
               {item.title}
             </span>
+            <span title={status.hint}>
+              <Badge tone={status.tone}>
+                {status.label === 'Activado' ? (
+                  <Play size={11} />
+                ) : status.label === 'Desactivado' ? (
+                  <XCircle size={11} />
+                ) : null}
+                Estado: {status.label}
+              </Badge>
+            </span>
             <Badge tone={risk.tone}>
               {item.risk === 'experimental' && <FlaskConical size={11} />}
               {risk.label}
             </Badge>
             <Badge tone="neutral">{item.category === 'service' ? 'Servicio' : 'Registro'}</Badge>
             {isApplied && (
-              <Badge tone="accent">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-fluent-success">
                 <CheckCircle2 size={11} />
-                Aplicado
-              </Badge>
+                Cambio aplicado por NitroFlow
+              </span>
             )}
-            {isUnsupported && <Badge tone="neutral">No disponible</Badge>}
           </span>
           <span className="mt-1 block text-xs leading-relaxed text-fluent-textMuted">
             {item.description}
           </span>
           <span className="mt-2 grid grid-cols-2 gap-3 border-t border-fluent-border pt-2 text-[11px]">
             <span className="block min-w-0">
-              <span className="block text-fluent-textMuted">Valor actual</span>
-              <span className="block break-words text-fluent-text">{item.currentValue}</span>
+              <span className="block text-fluent-textMuted">Ahora en tu PC</span>
+              <span className="block break-words text-fluent-text">{currentDisplay}</span>
             </span>
             <span className="block min-w-0">
-              <span className="block text-fluent-textMuted">Valor propuesto</span>
+              <span className="block text-fluent-textMuted">Con NitroFlow</span>
               <span
                 className={`block break-words ${
                   isApplied || isUnsupported ? 'text-fluent-text' : 'text-fluent-accent'
@@ -151,9 +220,10 @@ export function TweakCard({
               size="sm"
               onClick={onRevert}
               disabled={disabled || isUnsupported || running}
+              title={`${revertLabel}: volver al comportamiento predeterminado de Windows`}
             >
               {running ? <Loader2 size={13} className="animate-spin" /> : <Undo2 size={13} />}
-              Revertir
+              {revertLabel}
             </Button>
           ) : (
             <Button
@@ -161,9 +231,10 @@ export function TweakCard({
               size="sm"
               onClick={onApply}
               disabled={disabled || isUnsupported || running}
+              title={`${applyLabel}: ${item.proposedValue}`}
             >
               {running ? <Loader2 size={13} className="animate-spin" /> : <Wrench size={13} />}
-              Aplicar
+              {applyLabel}
             </Button>
           )}
         </div>
