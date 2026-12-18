@@ -259,7 +259,7 @@ export class AutoOptimizerService {
 
       if (tasks.dnsCache) {
         try {
-          const { ok, stderr } = await this.runPowerShellResult(
+          const { ok } = await this.runPowerShellResult(
             'Clear-DnsClientCache -ErrorAction Stop',
             10000
           )
