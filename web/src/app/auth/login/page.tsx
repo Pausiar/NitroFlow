@@ -55,8 +55,8 @@ const accountPerks = [
   },
   {
     icon: MonitorSmartphone,
-    title: "La app de Windows, contigo",
-    detail: "Limpieza, registro, arranque y rendimiento bajo la misma cuenta."
+    title: "Cuenta opcional",
+    detail: "La app de escritorio funciona sin cuenta; vincúlala si quieres llevar tu soporte desde el panel."
   }
 ];
 

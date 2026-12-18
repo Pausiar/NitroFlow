@@ -22,6 +22,9 @@ import {
   Trash2,
   Undo2,
   VideoOff,
+  Wrench,
+  MemoryStick,
+  Timer,
   Zap
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -40,7 +43,7 @@ const valueProps = [
     icon: LayoutDashboard,
     title: "Todo el sistema en un panel",
     description:
-      "CPU, RAM, disco y red en tiempo real con historial visual, más acciones rápidas para limpiar, optimizar y gestionar el arranque sin salir de la app."
+      "CPU, RAM, disco y red en tiempo real con historial visual, más centros de memoria, red, hardware, benchmark y latencia, y acciones rápidas para limpiar, optimizar y gestionar el arranque sin salir de la app."
   },
   {
     icon: ShieldCheck,
@@ -60,15 +63,17 @@ const valueProps = [
 const stats = [
   { value: "Win 10/11", label: "Sistemas compatibles" },
   { value: "3", label: "Modos de rendimiento" },
-  { value: "8", label: "Categorías de limpieza" },
-  { value: "30+", label: "Servicios críticos protegidos" }
+  { value: "22", label: "Ajustes de Windows documentados" },
+  { value: "8", label: "Centros de diagnóstico" }
 ];
 
 const performanceNotes = [
   "Panel en vivo con historial de CPU y RAM, uso por disco y tráfico de red.",
   "Tres modos de rendimiento aplicados sobre ajustes reales de Windows, no sobre promesas.",
   "Optimización automática opcional: temporales, caché DNS y RAM bajo presión, con frecuencia configurable.",
-  "Aviso de disco lleno con umbral ajustable y ejecución manual cuando tú decidas."
+  "Aviso de disco lleno con umbral ajustable y ejecución manual cuando tú decidas.",
+  "Perfiles Rápido, Profundo y Personalizado para decidir el nivel de limpieza.",
+  "Catálogo de 22 ajustes de Windows y 3 modos de rendimiento con snapshot previo y deshacer."
 ];
 
 const modes = [
@@ -100,7 +105,7 @@ const features = [
     icon: Cpu,
     title: "Procesos y servicios",
     description:
-      "Lista en vivo con CPU y RAM por proceso. Cierra procesos de usuario y gestiona servicios; los críticos del sistema aparecen protegidos y no se pueden tocar."
+      "Lista en vivo con CPU y RAM por proceso, más una vista avanzada con la ruta real de cada uno. Cierra procesos de usuario y gestiona servicios; los críticos del sistema aparecen protegidos."
   },
   {
     icon: Rocket,
@@ -118,13 +123,13 @@ const features = [
     icon: History,
     title: "Historial y deshacer",
     description:
-      "Cada acción queda registrada. Deshacer reimporta los backups, restaura el tipo de inicio de los servicios y devuelve el snapshot del optimizador."
+      "Cada acción queda registrada. Deshacer reimporta los backups, restaura el tipo de inicio de los servicios, devuelve el snapshot del optimizador y recupera el valor exacto de cada ajuste de Windows."
   },
   {
     icon: Bot,
     title: "Asistente con IA",
     description:
-      "Analiza el contexto de tu sistema y responde dudas técnicas con recomendaciones concretas. Nunca ejecuta nada sin tu confirmación."
+      "Usa NVIDIA NIM con el contexto de tu sistema para responder dudas y recomendar mejoras. Funciona en modo offline sin clave y nunca ejecuta nada por su cuenta."
   },
   {
     icon: Gauge,
@@ -137,6 +142,42 @@ const features = [
     title: "Actualizaciones en la app",
     description:
       "La app comprueba, descarga e instala sus propias actualizaciones desde dentro, sin buscadores ni instaladores sueltos."
+  },
+  {
+    icon: Wrench,
+    title: "Ajustes de Windows",
+    description:
+      "Catálogo de 22 ajustes documentados (15 servicios y 7 de registro) con explicación técnica, riesgo y compatibilidad. Cada uno se aplica, se revierte o se deshace con su valor anterior."
+  },
+  {
+    icon: Timer,
+    title: "Optimización automática",
+    description:
+      "Limpia temporales, vacía la caché DNS y libera RAM cuando supera el 85 %, con frecuencia configurable. También limpia antes si el disco baja del umbral que elijas."
+  },
+  {
+    icon: Gamepad2,
+    title: "Centro Gaming",
+    description:
+      "Activa el modo Gaming con un clic y lista los procesos de fondo conocidos que puedes cerrar antes de jugar, con su CPU y RAM reales."
+  },
+  {
+    icon: MemoryStick,
+    title: "Centro de memoria",
+    description:
+      "Muestra caché standby, páginas modificadas y commit. Vacía la caché standby a mano o de forma automática cuando la memoria disponible baja de tu umbral."
+  },
+  {
+    icon: Network,
+    title: "Red y latencia",
+    description:
+      "Sondeo DNS y TCP real de los hosts que elijas, tráfico de la interfaz y diagnósticos de latencia: planificador, temporizador del sistema, eventos de entrada y red."
+  },
+  {
+    icon: HardDrive,
+    title: "Hardware y benchmark",
+    description:
+      "Inventario real de CPU, memoria, sistema y unidades, velocidad secuencial de disco y medida de fluidez de la propia interfaz."
   }
 ];
 
@@ -234,14 +275,14 @@ const safety = [
     icon: Lock,
     title: "Confirmación y verificación",
     description:
-      "Las acciones destructivas piden confirmación explícita y nada se marca como completado sin verificar el resultado. La IA recomienda; ejecutar siempre es tu decisión."
+      "Las acciones destructivas piden confirmación explícita, los errores de Windows se muestran tal cual y la app pide permisos de administrador al arrancar. La IA recomienda; ejecutar siempre es tu decisión."
   }
 ];
 
 const faqs = [
   {
     q: "¿NitroFlow es gratis?",
-    a: "Sí. La app de escritorio y todas sus herramientas son gratuitas, y la cuenta web también. No hay funciones de pago ni planes que comprar."
+    a: "Sí. La app de escritorio y todas sus herramientas son gratuitas, y la cuenta web también. No hay funciones de pago ni planes que comprar. Incluye los centros de memoria, red, hardware, benchmark y latencia."
   },
   {
     q: "¿La app de escritorio necesita una cuenta?",
@@ -272,6 +313,10 @@ const faqs = [
     a: "No prometemos cifras. El modo Gaming aplica ajustes reales (Nagle, throttling de red, scheduling, Game Mode, Game DVR) cuyo efecto depende de tu hardware y de tu proveedor de internet. Todos son reversibles con un clic."
   },
   {
+    q: "¿Necesita permisos de administrador?",
+    a: "Sí. Windows los pide al instalar y al abrir la app, porque los ajustes de servicios y del registro los necesitan. Si cancelas el aviso de permisos, NitroFlow te lo explica y se cierra."
+  },
+  {
     q: "¿Cómo consigo el instalador?",
     a: "Escríbenos desde el centro de soporte y te indicamos cómo obtener el instalador para Windows 10/11. Una vez instalado, la app se actualiza sola desde dentro."
   }
@@ -286,7 +331,7 @@ const jsonLd = {
   applicationCategory: "UtilitiesApplication",
   isAccessibleForFree: true,
   description:
-    "Optimizador gratuito para Windows 10/11: panel de rendimiento, limpieza, gestor de arranque, modo Gaming y asistente IA, con backup y deshacer en cada cambio.",
+    "Optimizador gratuito para Windows 10/11: panel de rendimiento, limpieza, ajustes de Windows, modos de rendimiento, centros de memoria, red, hardware, benchmark y latencia, y asistente IA, con backup y deshacer en cada cambio.",
   screenshot: `${env.appUrl}/product/dashboard-dark.png`
 };
 
@@ -314,9 +359,9 @@ export default function HomePage() {
                 <span className="text-accent">Windows</span>
               </h1>
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-text-muted sm:text-lg">
-                NitroFlow reúne panel en vivo, limpieza, arranque y modos de rendimiento —
-                incluido Gaming — en una app de escritorio gratuita. Cada cambio, con copia de
-                seguridad y deshacer.
+                NitroFlow reúne panel en vivo, limpieza, arranque, catálogo de ajustes de
+                Windows, modos de rendimiento y centros de memoria, red, hardware, benchmark y
+                latencia en una app de escritorio gratuita. Cada cambio, con copia y deshacer.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link href="/auth/login" className={buttonClass("primary", "lg")}>

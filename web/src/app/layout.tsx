@@ -8,12 +8,12 @@ import { CookieConsent } from "@/components/CookieConsent";
 export const metadata: Metadata = {
   title: "NitroFlow - Optimizador gratuito para Windows 10/11",
   description:
-    "Panel de rendimiento, limpieza, gestor de arranque, modo Gaming y asistente IA para Windows 10/11. Gratis, con backup y deshacer en cada cambio.",
+    "Panel de rendimiento, limpieza, ajustes de Windows, modos de rendimiento, centros de memoria, red, hardware, benchmark y latencia, y asistente IA para Windows 10/11. Gratis, con backup y deshacer en cada cambio.",
   metadataBase: new URL(env.appUrl),
   openGraph: {
     title: "NitroFlow",
     description:
-      "Controla el rendimiento de Windows y optimiza tus juegos. Gratis, con backup y deshacer en cada cambio.",
+      "Controla el rendimiento de Windows: ajustes de Windows, modos de rendimiento, limpieza y centros de diagnóstico. Gratis, con backup y deshacer en cada cambio.",
     type: "website",
     images: [
       {
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "NitroFlow",
     description:
-      "Optimizador gratuito para Windows 10/11 con modo Gaming, backup y deshacer en cada cambio.",
+      "Optimizador gratuito para Windows 10/11 con ajustes de Windows, modo Gaming, centros de diagnóstico, backup y deshacer en cada cambio.",
     images: ["/product/dashboard-dark.png"]
   }
 };

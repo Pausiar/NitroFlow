@@ -13,8 +13,9 @@ export function SiteFooter() {
         <div className="space-y-3 md:col-span-2">
           <LogoMark />
           <p className="max-w-sm text-sm leading-relaxed text-text-muted">
-            Optimizador gratuito para Windows 10/11: panel de rendimiento, limpieza, arranque y
-            modo Gaming, con copia de seguridad y deshacer en cada cambio.
+            Optimizador gratuito para Windows 10/11: panel de rendimiento, limpieza, ajustes de
+            Windows, modos de rendimiento y centros de diagnóstico, con copia de seguridad y
+            deshacer en cada cambio.
           </p>
           <p className="text-xs text-text-muted">
             {legalConfig.companyName} · {legalConfig.address}

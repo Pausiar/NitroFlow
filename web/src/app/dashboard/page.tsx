@@ -9,17 +9,19 @@ import {
   CircleDot,
   Clock,
   Cpu,
-  Database,
   Gauge,
   HelpCircle,
   Inbox,
   KeyRound,
   LifeBuoy,
   LogOut,
+  MemoryStick,
   MessageSquare,
   MonitorSmartphone,
+  Network,
   Rocket,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2
 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
@@ -52,19 +54,19 @@ const ticketStatus: Record<
 
 const desktopTools = [
   {
+    icon: Gauge,
+    name: "Panel y optimización",
+    detail: "Métricas en vivo, tres modos de rendimiento y optimización automática."
+  },
+  {
     icon: Trash2,
-    name: "Limpieza profunda",
-    detail: "Temporales, cache, miniaturas y restos de Windows Update."
+    name: "Limpieza y registro",
+    detail: "8 categorías de limpieza y entradas huérfanas con copia .reg automática."
   },
   {
     icon: Cpu,
-    name: "Gestor de procesos",
-    detail: "CPU y RAM en vivo; los procesos del sistema quedan protegidos."
-  },
-  {
-    icon: Database,
-    name: "Optimizador de registro",
-    detail: "Entradas huérfanas con copia .reg automática antes de tocar nada."
+    name: "Procesos y servicios",
+    detail: "CPU y RAM en vivo, vista avanzada y procesos críticos protegidos."
   },
   {
     icon: Rocket,
@@ -72,14 +74,24 @@ const desktopTools = [
     detail: "HKCU, HKLM y carpeta Startup con impacto Alto/Medio/Bajo."
   },
   {
-    icon: Gauge,
-    name: "Panel de rendimiento",
-    detail: "CPU, RAM, disco y red con historial para ver cuellos de botella."
+    icon: SlidersHorizontal,
+    name: "Ajustes de Windows",
+    detail: "22 ajustes de servicios y registro con riesgo, explicación y deshacer."
+  },
+  {
+    icon: MemoryStick,
+    name: "Centros de diagnóstico",
+    detail: "Memoria standby, red y latencia, hardware, benchmark y procesos avanzados."
+  },
+  {
+    icon: Network,
+    name: "Modo Gaming",
+    detail: "Ajustes reales de red, energía y scheduling, y procesos de fondo para cerrar."
   },
   {
     icon: Bot,
     name: "Asistente con IA",
-    detail: "Responde con el contexto de tu equipo y nunca actua sin confirmacion."
+    detail: "Responde con el contexto de tu equipo y nunca actúa sin confirmación."
   }
 ];
 
@@ -378,8 +390,9 @@ export default async function DashboardPage() {
                 Todas las funciones incluidas
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-text-muted">
-                NitroFlow es gratis: limpieza profunda, optimizador de registro, gestor de
-                inicio, panel de rendimiento y asistente con IA, sin planes ni pagos.
+                NitroFlow es gratis: panel de rendimiento, limpieza, optimizador de registro,
+                gestor de inicio, ajustes de Windows, centros de diagnóstico y asistente con IA,
+                sin planes ni pagos.
               </p>
               <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
                 {desktopTools.map(({ icon: Icon, name: toolName, detail }) => (
