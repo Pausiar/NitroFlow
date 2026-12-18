@@ -175,6 +175,24 @@ function createWindow(): void {
     mainWindow = null
   })
 
+  // Surface renderer failures and console errors in the main log so a blank
+  // window can be diagnosed from logs/main.log.
+  win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+    if (level >= 2) log.error(`[renderer] ${message} (${sourceId}:${line})`)
+  })
+  win.webContents.on('did-fail-load', (_event, code, description, url) => {
+    log.error(`[renderer] did-fail-load ${code} ${description} ${url}`)
+  })
+  win.webContents.on('render-process-gone', (_event, details) => {
+    log.error('[renderer] render-process-gone:', details)
+  })
+  win.webContents.on('preload-error', (_event, preloadPath, error) => {
+    log.error('[preload] error:', preloadPath, error)
+  })
+  win.webContents.on('did-finish-load', () => {
+    log.info(`[renderer] loaded ${win.webContents.getURL()}`)
+  })
+
   // Open external links in the default browser (web links only)
   win.webContents.setWindowOpenHandler(({ url }) => {
     openExternalSafe(url)
