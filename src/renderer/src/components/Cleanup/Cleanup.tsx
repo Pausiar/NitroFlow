@@ -24,8 +24,15 @@ export function Cleanup() {
       if (cats) {
         setCleanupCategories(cats)
         setHasScanned(true)
-        const safeIds = cats.filter((c) => c.safe).map((c) => c.id)
-        setSelected(new Set(safeIds))
+        // The optimization profile decides the default selection: "deep"
+        // includes advanced categories, "quick" and "custom" start with the
+        // safe ones (custom can then be adjusted by hand).
+        const profile = useAppStore.getState().settings.optimizationProfile
+        if (profile === 'deep') {
+          setSelected(new Set(cats.map((c) => c.id)))
+        } else {
+          setSelected(new Set(cats.filter((c) => c.safe).map((c) => c.id)))
+        }
       }
     } catch (err) {
       addNotification({ type: 'error', message: 'Error al escanear: ' + String(err) })

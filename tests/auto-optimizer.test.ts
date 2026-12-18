@@ -57,7 +57,10 @@ describe('AutoOptimizerService', () => {
     expect(result?.deletedFiles).toBe(42)
     expect(result?.tasks).toEqual(['Archivos temporales', 'Caché DNS'])
     expect(clean).toHaveBeenCalledWith(['temp_user', 'temp_windows', 'thumbnail_cache'])
-    expect(runPowerShellResult).toHaveBeenCalledWith('Clear-DnsClientCache', expect.any(Number))
+    expect(runPowerShellResult).toHaveBeenCalledWith(
+      'Clear-DnsClientCache -ErrorAction Stop',
+      expect.any(Number)
+    )
     expect(recordAction).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'cleanup',

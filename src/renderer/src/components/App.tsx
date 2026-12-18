@@ -109,6 +109,7 @@ export function App() {
 
     // Subscribe to notifications from main process
     const unsubNotify = window.electronAPI?.onNotification((n) => {
+      if (useAppStore.getState().settings.notifications === false) return
       const notif = n as { type: 'success' | 'error' | 'warning' | 'info'; message: string }
       addNotification(notif)
     })
@@ -123,7 +124,7 @@ export function App() {
     // Announce a downloaded update even if the user is not on Ajustes.
     const unsubUpdate = window.electronAPI?.onUpdateStatus((s) => {
       const status = s as UpdateStatus
-      if (status.state === 'downloaded') {
+      if (status.state === 'downloaded' && useAppStore.getState().settings.notifications !== false) {
         addNotification({
           type: 'success',
           message: status.availableVersion

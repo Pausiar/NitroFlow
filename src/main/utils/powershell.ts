@@ -1,7 +1,7 @@
-import { exec } from 'child_process'
+import { execFile } from 'child_process'
 import { promisify } from 'util'
 
-const execAsync = promisify(exec)
+const execFileAsync = promisify(execFile)
 
 export interface PowerShellResult {
   stdout: string
@@ -31,6 +31,14 @@ export async function runPowerShellResult(
 ): Promise<PowerShellResult> {
   const fullScript = [
     '$ErrorActionPreference = "SilentlyContinue"',
+    // Progress, warning, verbose and information records are serialized to
+    // stderr (CLIXML) when stderr is redirected. PowerShell 5.1 emits progress
+    // on the first module autoload ("Preparando módulos para el primer uso"),
+    // so without these every operation looked failed even when it succeeded.
+    '$ProgressPreference = "SilentlyContinue"',
+    '$WarningPreference = "SilentlyContinue"',
+    '$VerbosePreference = "SilentlyContinue"',
+    '$InformationPreference = "SilentlyContinue"',
     '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
     'try {',
     script,
@@ -44,9 +52,12 @@ export async function runPowerShellResult(
   const encoded = Buffer.from(fullScript, 'utf16le').toString('base64')
 
   try {
-    const { stdout, stderr } = await execAsync(
-      `powershell -NoProfile -NonInteractive -EncodedCommand ${encoded}`,
-      { timeout: timeoutMs, encoding: 'utf8', maxBuffer: 1024 * 1024 * 16 }
+    // execFile does not go through cmd.exe, so long scripts are not cut by
+    // the 8191-character command-line limit of cmd.
+    const { stdout, stderr } = await execFileAsync(
+      'powershell',
+      ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+      { timeout: timeoutMs, encoding: 'utf8', maxBuffer: 1024 * 1024 * 16, windowsHide: true }
     )
     return { stdout: stdout.trim(), stderr: stderr.trim(), ok: stderr.trim().length === 0 }
   } catch (err) {

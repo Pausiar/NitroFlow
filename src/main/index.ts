@@ -1,9 +1,11 @@
-import { app, BrowserWindow, ipcMain, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
+import { execFile } from 'child_process'
 import { join } from 'path'
 import log from 'electron-log'
 import { setupIpcHandlers } from './ipc'
 import { SystemMonitor } from './services/system-monitor'
 import { SettingsService } from './services/settings'
+import { isElevated } from './utils/powershell'
 import { IPC_CHANNELS } from '../shared/types'
 import type { AppSettings } from '../shared/types'
 
@@ -22,6 +24,72 @@ let mainWindow: BrowserWindow | null = null
 // One monitor for the whole app (it used to be created twice: here and in the
 // IPC layer, doubling the PowerShell work and keeping two separate histories).
 const systemMonitor = new SystemMonitor()
+
+// Renderer dev server URL. It comes from the environment under `electron-vite
+// dev`, or from --renderer-url when a dev instance is relaunched elevated
+// (UAC launches a fresh process without the parent's custom environment).
+const RENDERER_URL_ARG = '--renderer-url='
+const DEV_RENDERER_URL =
+  process.env.ELECTRON_RENDERER_URL ??
+  process.argv.find((arg) => arg.startsWith(RENDERER_URL_ARG))?.slice(RENDERER_URL_ARG.length) ??
+  ''
+
+interface ElevationResult {
+  started: boolean
+  childPid?: number
+  error?: string
+}
+
+/**
+ * Windows only grants the operations NitroFlow needs (services, HKLM, energy
+ * plans) to elevated processes. When the app is not running as administrator,
+ * ask Windows for elevation with the standard UAC prompt instead of failing
+ * later with "access denied" when the user applies a tweak.
+ */
+function relaunchAsAdministrator(): Promise<ElevationResult> {
+  return new Promise((resolve) => {
+    const exe = process.execPath.replace(/'/g, "''")
+    const args: string[] = []
+    if (!app.isPackaged) {
+      args.push(app.getAppPath())
+      if (process.env.ELECTRON_RENDERER_URL) {
+        args.push(`${RENDERER_URL_ARG}${process.env.ELECTRON_RENDERER_URL}`)
+      }
+    }
+    const psArgs =
+      args.length > 0
+        ? ` -ArgumentList @(${args.map((a) => `'${a.replace(/'/g, "''")}'`).join(',')})`
+        : ''
+    const script = [
+      "$ProgressPreference = 'SilentlyContinue'",
+      'try {',
+      `  $p = Start-Process -FilePath '${exe}'${psArgs} -Verb RunAs -PassThru -ErrorAction Stop`,
+      '  if ($p -and $p.Id) { Write-Output $p.Id } else { Write-Error "No se pudo iniciar el proceso elevado" }',
+      '} catch {',
+      '  [Console]::Error.WriteLine($_.Exception.Message)',
+      '  exit 1',
+      '}',
+      'exit 0'
+    ].join('\n')
+    const encoded = Buffer.from(script, 'utf16le').toString('base64')
+    execFile(
+      'powershell',
+      ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+      { timeout: 180000, encoding: 'utf8', windowsHide: true },
+      (err, stdout, stderr) => {
+        if (err) {
+          resolve({ started: false, error: String(stderr || err.message || '').trim() })
+          return
+        }
+        const pid = Number(String(stdout).trim())
+        resolve({
+          started: true,
+          childPid: Number.isFinite(pid) && pid > 0 ? pid : undefined
+        })
+      }
+    )
+  })
+}
 
 /** The main window, or null if it was never created / already destroyed. */
 const getWindow = (): BrowserWindow | null =>
@@ -43,8 +111,7 @@ function openExternalSafe(url: string): void {
 
 /** True for the app's own renderer (dev server or packaged file). */
 function isAppUrl(url: string): boolean {
-  const devUrl = process.env.ELECTRON_RENDERER_URL
-  return devUrl ? url.startsWith(devUrl) : url.startsWith('file://')
+  return DEV_RENDERER_URL ? url.startsWith(DEV_RENDERER_URL) : url.startsWith('file://')
 }
 
 /**
@@ -122,8 +189,8 @@ function createWindow(): void {
     }
   })
 
-  if (process.env.ELECTRON_RENDERER_URL) {
-    void win.loadURL(process.env.ELECTRON_RENDERER_URL)
+  if (DEV_RENDERER_URL) {
+    void win.loadURL(DEV_RENDERER_URL)
   } else {
     void win.loadFile(join(__dirname, '../renderer/index.html'))
   }
@@ -143,7 +210,44 @@ if (!gotSingleInstanceLock) {
     }
   })
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    // Always run with administrator rights on Windows. The installer asks
+    // through its manifest; in development (or if that is bypassed) NitroFlow
+    // asks for elevation itself so tweaks never fail later with "access denied".
+    if (process.platform === 'win32' && !(await isElevated())) {
+      app.releaseSingleInstanceLock()
+      const elevation = await relaunchAsAdministrator()
+      if (elevation.started) {
+        if (!app.isPackaged && elevation.childPid) {
+          // In dev, keep this process alive until the elevated window closes:
+          // it owns the Vite dev server the new instance loads its UI from.
+          const childPid = elevation.childPid
+          const timer = setInterval(() => {
+            try {
+              process.kill(childPid, 0)
+            } catch {
+              clearInterval(timer)
+              app.quit()
+            }
+          }, 2000)
+          timer.unref?.()
+          return
+        }
+        app.quit()
+        return
+      }
+      dialog.showMessageBoxSync({
+        type: 'warning',
+        title: 'NitroFlow',
+        message: 'NitroFlow necesita permisos de administrador',
+        detail:
+          'Windows pidió los permisos y la solicitud se canceló. Sin ellos no se pueden aplicar ajustes del sistema. Vuelve a abrir NitroFlow y acepta el aviso de permisos.',
+        buttons: ['Salir']
+      })
+      app.quit()
+      return
+    }
+
     // The UI needs no camera, microphone, geolocation, etc.
     session.defaultSession.setPermissionRequestHandler((_webContents: unknown, _permission: string, callback: (granted: boolean) => void) =>
       callback(false)

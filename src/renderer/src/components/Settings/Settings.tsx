@@ -180,7 +180,16 @@ export function Settings() {
   const handleSave = async () => {
     setIsSaving(true)
     try {
-      await window.electronAPI?.saveSettings(local)
+      const result = (await window.electronAPI?.saveSettings(local)) as
+        | { success?: boolean; error?: string }
+        | undefined
+      if (result?.success === false) {
+        addNotification({
+          type: 'error',
+          message: result.error ?? 'Error al guardar configuración'
+        })
+        return
+      }
       setSettings(local)
       addNotification({ type: 'success', message: 'Configuración guardada correctamente' })
     } catch (err) {

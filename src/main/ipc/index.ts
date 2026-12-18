@@ -66,8 +66,11 @@ function broadcast(channel: string, payload?: unknown): void {
   }
 }
 
-const notify = (type: 'success' | 'error' | 'warning' | 'info', message: string): void =>
+const notify = (type: 'success' | 'error' | 'warning' | 'info', message: string): void => {
+  // The "Notificaciones" setting controls system notifications from the app.
+  if (!SettingsService.getInstance().get().notifications) return
   broadcast(IPC_CHANNELS.NOTIFICATION, { type, message })
+}
 
 export function setupIpcHandlers(deps: IpcDependencies): IpcServices {
   const { systemMonitor } = deps
