@@ -136,12 +136,14 @@ function updateMonitoring(settings: AppSettings = SettingsService.getInstance().
 }
 
 function resolveWindowIcon(): string | undefined {
-  const resourcesDir = app.isPackaged
-    ? join(process.resourcesPath, 'resources')
-    : join(__dirname, '../../resources')
-  for (const name of ['icon.ico', 'icon.png']) {
-    const candidate = join(resourcesDir, name)
-    if (existsSync(candidate)) return candidate
+  const dirs = app.isPackaged
+    ? [join(process.resourcesPath, 'resources'), process.resourcesPath]
+    : [join(__dirname, '../../resources'), join(app.getAppPath(), 'resources')]
+  for (const dir of dirs) {
+    for (const name of ['icon.ico', 'icon.png']) {
+      const candidate = join(dir, name)
+      if (existsSync(candidate)) return candidate
+    }
   }
   return undefined
 }
@@ -166,7 +168,29 @@ function createWindow(): void {
     },
     ...(iconPath ? { icon: iconPath } : {})
   })
-  if (iconPath && process.platform === 'win32') win.setIcon(iconPath)
+  if (iconPath && process.platform === 'win32') {
+    win.setIcon(iconPath)
+    // Windows resolves the taskbar button from the AppUserModelID. Point it at
+    // the installed executable and the real .ico so the NitroFlow mark shows
+    // instead of the default Electron icon. In development the window still
+    // runs inside electron.exe, so only the icon and app ID apply.
+    if (app.isPackaged) {
+      const exe = app.getPath('exe')
+      win.setAppDetails({
+        appId: 'com.nitroflow.app',
+        appIconPath: iconPath,
+        appIconIndex: 0,
+        relaunchCommand: `"${exe}"`,
+        relaunchDisplayName: 'NitroFlow'
+      })
+    } else {
+      win.setAppDetails({
+        appId: 'com.nitroflow.app',
+        appIconPath: iconPath,
+        appIconIndex: 0
+      })
+    }
+  }
   mainWindow = win
 
   win.once('ready-to-show', () => {

@@ -147,7 +147,7 @@ const features = [
     icon: Wrench,
     title: "Ajustes de Windows",
     description:
-      "Catálogo de 22 ajustes documentados (15 servicios y 7 de registro) con explicación técnica, riesgo y compatibilidad. Cada uno se aplica, se revierte o se deshace con su valor anterior."
+      "Catálogo de 22 ajustes documentados (15 servicios y 7 de registro). Cada tarjeta muestra en todo momento si está activado o desactivado, con explicación técnica, riesgo y compatibilidad, y cada ajuste se aplica, se revierte o se deshace con su valor anterior."
   },
   {
     icon: Timer,

@@ -76,7 +76,7 @@ const desktopTools = [
   {
     icon: SlidersHorizontal,
     name: "Ajustes de Windows",
-    detail: "22 ajustes de servicios y registro con riesgo, explicación y deshacer."
+    detail: "22 ajustes de servicios y registro con estado activado/desactivado, riesgo y deshacer."
   },
   {
     icon: MemoryStick,
